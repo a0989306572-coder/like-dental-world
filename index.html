@@ -2452,9 +2452,7 @@ function appendForumForm(label, buttonText, length, handler) {
     input.placeholder = '搜尋文章、看板或關鍵字';
     input.setAttribute('aria-label', '搜尋文章或看板');
     input.value = query;
-    const submit = element('button', '搜尋', 'btn btn-primary');
-    submit.type = 'submit';
-    form.append(input, submit);
+    form.append(input);
     const content = element('div', '');
     page.append(form, content);
 
@@ -2504,7 +2502,10 @@ function appendForumForm(label, buttonText, length, handler) {
     }
 
     form.addEventListener('submit', event => { event.preventDefault(); search(input.value); });
-    input.addEventListener('input', () => render(input.value));
+    input.addEventListener('input', event => {
+      if (!event.isComposing) render(input.value);
+    });
+    input.addEventListener('compositionend', () => render(input.value));
     render(query);
     initialBoardLoad?.then(() => {
       if (input.isConnected) render(input.value);
