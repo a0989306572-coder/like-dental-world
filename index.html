@@ -1521,6 +1521,10 @@
       const owner = currentUser.id, epoch = socialFollowEpoch;
       const lock = owner + ':' + type + ':' + key;
       if (socialFollowBusy.has(lock)) return;
+      if (selected() && !confirm(type === 'board'
+        ? '確定取消追蹤「' + boardLabel(key) + '」看板？'
+        : '確定取消追蹤這位會員？')) return;
+      if (owner !== currentUser?.id || epoch !== socialFollowEpoch) return;
       socialFollowBusy.add(lock);
       socialReadVersion++;
       const wasSelected = selected();
@@ -1554,6 +1558,7 @@
   // The legacy action key "follow" now represents a private saved article.
   function bookmarkButton(post) {
     const button = action('', async () => {
+      if (memberActions.has(post.id + ':follow') && !confirm('確定取消收藏「' + post.title + '」？')) return;
       await changeAction(post.id, 'follow', button, null);
       document.querySelectorAll('[data-bookmark-id]').forEach(node => {
         const saved = memberActions.has(node.dataset.bookmarkId + ':follow');
@@ -2567,7 +2572,7 @@ function refreshMembership(userId) {
   }
 
   async function deletePost(post) {
-    if (!confirm('確定永久刪除「' + post.title + '」及其留言？')) return false;
+    if (!confirm('確定永久刪除「' + post.title + '」及其所有留言與回覆？\n刪除後無法復原。')) return false;
     const { data, error } = await supabaseClient.from('posts').delete().eq('id', post.id).select('id');
     if (error) throw error;
     if (!data.length) throw { code: '42501' };
@@ -3402,6 +3407,24 @@ function appendForumForm(label, buttonText, length, handler) {
         composer.input.focus({ preventScroll: true });
       });
       controls.append(like, reply);
+      if (accessLevel >= 1 && comment.user_id === currentUser?.id) {
+        controls.append(action('刪除', async () => {
+          if (!isCurrent() || !requireMember() || currentUser?.id !== comment.user_id) return;
+          const owner = currentUser.id;
+          const hasDraft = [...container.querySelectorAll('.discussion-compose')].some(form =>
+            Boolean(form.querySelector('textarea')?.value.trim() || form.querySelector('.post-image-tile')));
+          const warning = '確定刪除這則留言？\n這則留言底下的所有回覆也會一併刪除，且無法復原。'
+            + (hasDraft ? '\n討論區將重新載入，尚未送出的文字與圖片也會清除。' : '');
+          if (!confirm(warning) || !isCurrent() || currentUser?.id !== owner) return;
+          const { data, error } = await supabaseClient.from('comments').delete()
+            .eq('id', comment.id).eq('post_id', post.id).eq('user_id', owner).select('id');
+          if (!isCurrent() || currentUser?.id !== owner) return;
+          if (error) { message.textContent = '留言未能刪除，請稍後再試。'; return; }
+          if (!data?.length) { message.textContent = '這則留言已不存在，或目前沒有刪除權限。'; return; }
+          await openPost(post, true);
+          loadFeedCommentPreviews([post], postLoadVersion);
+        }));
+      }
       node.append(controls);
       return node;
     }
