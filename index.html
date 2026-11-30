@@ -610,6 +610,72 @@
       .draw-reveal.is-spinning .draw-reveal-rotor, .draw-reveal.is-spinning .draw-reveal-stage { animation: none; }
     }
 
+
+    .article-board-icon { width: 26px; height: 26px; display: grid; place-items: center; flex: 0 0 26px; border-radius: 50%; color: var(--accent-text); background: var(--accent-soft); font-size: 13px; font-weight: 750; }
+    .article-preview { border-bottom: 8px solid var(--bg); }
+    /* Compact article overview and continuous article discussions. */
+    .member-post.article-preview { padding: 24px; cursor: pointer; }
+    .article-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 14px; }
+    .article-category { color: var(--blue); font-weight: 700; }
+    .article-preview h2 { margin: 12px 0 16px; font-size: 20px; line-height: 1.55; }
+    .article-title-link { border: 0; padding: 0; background: none; color: var(--ink); text-align: left; font: inherit; font-weight: 750; cursor: pointer; overflow-wrap: anywhere; }
+    .article-title-link:hover { color: var(--blue); }
+    .article-preview-counts { display: flex; align-items: center; gap: 24px; }
+    .article-count { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; color: var(--muted); padding: 3px 0; font-size: 14px; }
+    .reaction-stack { display: inline-flex; align-items: center; padding-left: 0; }
+    .reaction-stack .reaction-icon + .reaction-icon { margin-left: -5px; }
+    .reaction-icon { display: inline-flex; width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; }
+    .reaction-icon svg { width: 100%; height: 100%; }
+    .article-count .discussion-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #529acb; color: #fff; padding: 4px; }
+    .article-count .discussion-icon svg { width: 18px; height: 18px; }
+    #forumDialog.article-reader { width: min(820px, calc(100vw - 32px)); max-width: 820px; padding: 0; }
+    .article-reader > .dialog-head { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 16px 24px; border-bottom: 1px solid var(--line); margin: 0; }
+    .article-reader > #forumContent { padding: 28px 32px 12px; }
+    .article-reader > .dialog-message { margin: 0; padding: 0 24px 16px; }
+    .article-detail h1 { font-size: clamp(24px, 5vw, 30px); line-height: 1.5; margin: 18px 0; overflow-wrap: anywhere; }
+    .article-byline { display: flex; align-items: center; gap: 10px; margin: 20px 0; }
+    .article-byline button { background: none; border: 0; padding: 0; color: var(--muted); font-size: 14px; }
+    .article-content { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; line-height: 1.95; margin: 24px 0 32px; }
+    .article-reactions { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 0; border-top: 1px solid var(--line); }
+    .reaction-choice { display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; background: var(--surface-inset); border: 1px solid var(--line); border-radius: 24px; color: var(--muted); min-height: 44px; font-size: 14px; }
+    .reaction-choice[aria-pressed="true"] { color: var(--accent-text); border-color: var(--blue); background: var(--accent-soft); }
+    .reaction-choice:hover { border-color: var(--blue); }
+    .article-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 28px; }
+    .article-tools .btn { font-size: 14px; }
+    .discussion-section { border-top: 8px solid var(--bg); margin: 0 -32px; padding: 24px 32px; }
+    .discussion-section > h2 { margin: 0 0 18px; font-size: 20px; }
+    .discussion-comment { padding: 20px 0; border-bottom: 1px solid var(--line); }
+    .discussion-author { display: flex; gap: 10px; align-items: center; min-width: 0; }
+    .discussion-identity { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+    .discussion-name { font-size: 14px; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+    .discussion-time { font-size: 13px; color: var(--muted); }
+    .discussion-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.8; margin: 12px 0 12px 42px; }
+    .discussion-actions { display: flex; gap: 16px; align-items: center; margin-left: 42px; }
+    .discussion-actions button { background: none; color: var(--muted); border: 0; padding: 6px 0; font-size: 14px; min-height: 36px; }
+    .discussion-actions button[aria-pressed="true"] { color: #f48ba6; }
+    .discussion-reply-to { color: var(--blue); font-size: 14px; margin: 10px 0 0 42px; }
+    .discussion-thread { margin: 14px 0 0 42px; border-left: 2px solid var(--line); padding-left: 16px; }
+    .discussion-thread > summary { cursor: pointer; padding: 8px 0; color: var(--blue); font-size: 14px; }
+    .discussion-thread .discussion-comment:last-child { border-bottom: 0; padding-bottom: 0; }
+    .discussion-thread .discussion-body, .discussion-thread .discussion-actions, .discussion-thread .discussion-reply-to { margin-left: 0; }
+    .discussion-compose { background: var(--surface-inset); padding: 16px; border-radius: 14px; margin-top: 20px; }
+    .discussion-compose label { font-size: 14px; }
+    .discussion-compose textarea { font: inherit; font-size: 16px; min-height: 88px; resize: vertical; }
+    .discussion-compose .dialog-actions { justify-content: flex-end; }
+    .discussion-message { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .article-reader button:focus-visible, .article-preview button:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+    @media (max-width: 650px) {
+      .member-post.article-preview { padding: 20px 18px; }
+      .article-preview h2 { font-size: 18px; }
+      #forumDialog.article-reader { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+      .article-reader > .dialog-head { padding: 14px 18px; }
+      .article-reader > #forumContent { padding: 24px 18px 10px; }
+      .discussion-section { margin: 0 -18px; padding: 22px 18px; }
+      .discussion-thread { margin-left: 16px; padding-left: 12px; }
+      .reaction-choice { padding: 7px 8px; }
+      .article-reactions { gap: 7px; }
+    }
+
   </style>
 </head>
 <body>
@@ -973,6 +1039,8 @@ let memberCommentActions = new Set();
   }
 
   function showForum(title) {
+    forumViewVersion++;
+    forumDialog.classList.remove('article-reader');
     authDialog.close();
     document.getElementById('forumTitle').textContent = title;
     forumContent.replaceChildren();
@@ -1175,74 +1243,120 @@ function refreshMembership(userId) {
     filterPosts();
   }
 
+
+  const reactionTypes = [
+    ['laugh', '大笑'], ['angry', '生氣'], ['cry', '哭'],
+    ['heart', '愛心'], ['surprise', '驚訝'], ['like', '讚']
+  ];
+  let articleStats = new Map();
+  let forumViewVersion = 0;
+
+  function articleTime(value, now = Date.now()) {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    const hours = Math.max(0, (now - date.getTime()) / 3600000);
+    if (hours < 1) return '不到 1 小時前';
+    if (hours < 24) return Math.floor(hours) + ' 小時前';
+    if (hours < 72) return Math.floor(hours / 24) + ' 天前';
+    return date.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' });
+  }
+
+  function articleMeta(post) {
+    const row = element('div', '', 'article-meta');
+    const time = element('time', articleTime(post.created_at));
+    time.dateTime = post.created_at;
+    time.title = new Date(post.created_at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
+    const badge = element('span', [...boardLabel(post.board)][0], 'article-board-icon');
+    badge.setAttribute('aria-hidden', 'true');
+    row.append(badge, element('span', boardLabel(post.board), 'article-category'), element('span', '・'), time);
+    return row;
+  }
+
+  // All faces share a single SVG geometry, palette and 32 px design grid.
+  function reactionIcon(kind) {
+    const span = element('span', '', 'reaction-icon');
+    span.setAttribute('aria-hidden', 'true');
+    const faces = {
+      laugh: '<path d="m8 12 3-2 3 2m4 0 3-2 3 2" fill="none"/><path d="M8 17h16c-1 10-15 10-16 0" fill="#633821" stroke="none"/><path d="M10 17h12v3H10" fill="#fff" stroke="none"/>',
+      angry: '<path d="m8 9 5 3m6 0 5-3m-13 9q5-4 10 0" fill="none"/><circle cx="11" cy="14" r="1.4" fill="#633821" stroke="none"/><circle cx="21" cy="14" r="1.4" fill="#633821" stroke="none"/>',
+      cry: '<path d="m8 11 5-2m6 0 5 2m-12 11q4-4 8 0" fill="none"/><path d="M10 14q-7 9 0 9q7 0 0-9m12 0q-7 9 0 9q7 0 0-9" fill="#58aeef" stroke="none"/><path d="M8 14h5m6 0h5" fill="none"/>',
+      surprise: '<circle cx="11" cy="12" r="1.8" fill="#633821" stroke="none"/><circle cx="21" cy="12" r="1.8" fill="#633821" stroke="none"/><ellipse cx="16" cy="21" rx="3" ry="4" fill="#633821" stroke="none"/>'
+    };
+    const face = kind === 'heart'
+      ? '<circle cx="16" cy="16" r="15" fill="#ef7297"/><path d="M16 25C-2 14 9 4 16 12c7-8 18 2 0 13" fill="#fff"/>'
+      : kind === 'like'
+        ? '<circle cx="16" cy="16" r="15" fill="#75a7f4"/><path d="M13 14l4-7q4-1 2 7h6q2 0 1 3l-2 7H13zm-6 0h4v11H7z" fill="#fff"/>'
+        : '<circle cx="16" cy="16" r="15" fill="' + (kind === 'angry' ? '#f7ad59' : '#ffce65') + '"/><g stroke="#633821" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (faces[kind] || faces.laugh) + '</g>';
+    span.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" focusable="false">' + face + '</svg>';
+    return span;
+  }
+
+  function discussionIcon() {
+    const span = element('span', '', 'discussion-icon');
+    span.setAttribute('aria-hidden', 'true');
+    span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 11a8 8 0 0 1-11 7.4L4 20l1.6-5A8 8 0 1 1 20 11Z"/></svg>';
+    return span;
+  }
+
+  function postStats(post) {
+    return articleStats.get(post.id) || { reactions: {}, mine: null, comments: post.comments?.[0]?.count || 0 };
+  }
+
+  async function fetchArticleStats(ids) {
+    const result = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await supabaseClient.rpc('forum_article_stats', { post_ids: ids.slice(i, i + 200) });
+      if (error) throw error;
+      result.push(...(data || []));
+    }
+    return result;
+  }
+
+  function previewCounts(post) {
+    const stats = postStats(post);
+    const row = element('div', '', 'article-preview-counts');
+    const likes = action('', () => openPost(post));
+    likes.className = 'article-count';
+    const stack = element('span', '', 'reaction-stack');
+    const top = reactionTypes.filter(([key]) => Number(stats.reactions[key]) > 0)
+      .sort((a, b) => stats.reactions[b[0]] - stats.reactions[a[0]]).slice(0, 3);
+    for (const [key] of top.length ? top : [['like']]) stack.append(reactionIcon(key));
+    const total = Object.values(stats.reactions).reduce((a, b) => a + Number(b), 0);
+    likes.append(stack, element('span', String(total)));
+    likes.setAttribute('aria-label', total + ' 個表情，查看文章');
+    const comments = action('', () => openPost(post, true));
+    comments.className = 'article-count';
+    comments.append(discussionIcon(), element('span', String(stats.comments)));
+    comments.setAttribute('aria-label', stats.comments + ' 則留言，查看討論');
+    row.append(likes, comments);
+    return row;
+  }
+
+  function updatePreviewStats(post) {
+    const stats = postStats(post);
+    post.comments = [{ count: Number(stats.comments) }];
+    const feedPost = feedPosts.find(item => item.id === post.id);
+    if (feedPost) feedPost.comments = post.comments;
+    document.getElementById('post-' + post.id)?.querySelector('.article-preview-counts')?.replaceWith(previewCounts(post));
+  }
+
   function renderPost(post) {
-    const article = element('article', '', 'post member-post');
+    const article = element('article', '', 'post member-post article-preview');
     article.id = 'post-' + post.id;
-    article.tabIndex = -1;
     article.dataset.category = post.board;
     article.dataset.title = post.title;
     article.dataset.followed = String(memberActions.has(post.id + ':follow'));
-    const tools = element('div', '', 'post-actions');
-    const like = action('♡ 按讚', () => changeAction(post.id, 'like', like, article));
-    const follow = action('追蹤', () => changeAction(post.id, 'follow', follow, article));
-    like.setAttribute('aria-pressed', String(memberActions.has(post.id + ':like')));
-    follow.setAttribute('aria-pressed', article.dataset.followed);
-    tools.append(action('留言', () => showComments(post)), like, follow);
-    if (accessLevel >= 1) tools.append(action('檢舉', () => showReport(post)));
-    if (accessLevel >= 1 && post.user_id === currentUser?.id) {
-      if (accessLevel >= 2 || !restrictedBoards.has(post.board)) {
-        tools.append(action('編輯', () => openWriterForMember(post)));
-      }
-    }
-    if (accessLevel === 4 || (accessLevel >= 1 && post.user_id === currentUser?.id)) {
-      tools.append(action('刪除', async () => {
-        if (await deletePost(post)) {
-          article.remove();
-          filterPosts();
-          feedMessage.textContent = '文章已刪除。';
-          await loadMemberPosts();
-        }
-      }));
-    }
-
-    const author = post.authorProfile;
-    const authorRow = element('div', '', 'post-author');
-
-    if (author?.avatar_url) {
-      const avatar = element('img');
-      avatar.src = author.avatar_url;
-      avatar.alt = '會員頭像';
-      avatar.width = 40;
-      avatar.height = 40;
-      avatar.style.width = '40px';
-      avatar.style.height = '40px';
-      avatar.style.objectFit = 'cover';
-      avatar.style.borderRadius = '50%';
-      authorRow.append(avatar);
-    } else {
-      const initial = element('span', [...(author?.display_name || '會員')][0], 'author-initial');
-      initial.setAttribute('aria-hidden', 'true');
-      authorRow.append(initial);
-    }
-
-   authorRow.append(
-  action(
-    author?.display_name || '匿名會員',
-    () => openProfilePage(post.user_id)
-  )
-);
-
-    article.append(
-      authorRow,
-      element('div', boardLabel(post.board) + '・' + new Date(post.created_at).toLocaleDateString('zh-TW'), 'post-meta meta-sub'),
-      element('h2', post.title),
-      element('p', post.body),
-      tools
-    );
-
+    const title = element('h2');
+    const link = action(post.title, () => openPost(post));
+    link.className = 'article-title-link';
+    title.append(link);
+    article.append(articleMeta(post), title, previewCounts(post));
+    article.addEventListener('click', event => {
+      if (!event.target.closest('button, a')) openPost(post);
+    });
     return article;
   }
-   
+
   async function deletePost(post) {
     if (!confirm('確定永久刪除「' + post.title + '」及其留言？')) return false;
     const { data, error } = await supabaseClient.from('posts').delete().eq('id', post.id).select('id');
@@ -1280,6 +1394,9 @@ async function loadMemberPosts() {
     );
 
     feedPosts = posts.data || [];
+    const freshStats = await fetchArticleStats(feedPosts.map(post => post.id));
+    if (version !== postLoadVersion) return;
+    articleStats = new Map(freshStats.map(item => [item.post_id, item]));
 
     const userIds = [
       ...new Set(feedPosts.map(post => post.user_id).filter(Boolean))
@@ -1346,140 +1463,6 @@ async function loadMemberPosts() {
   });
 
   
-async function showComments(post) {
-    showForum('留言｜' + post.title);
-    const list = element('div', '');
-    forumContent.append(list);
-
-    if (accessLevel >= 1) {
-      appendForumForm('新增留言', '留言', 5000, async body => {
-        const { error } = await supabaseClient.from('comments').insert({
-          post_id: post.id,
-          user_id: currentUser.id,
-          body
-        });
-        if (error) throw error;
-        await showComments(post);
-      });
-    } else {
-      forumContent.append(element('p', '請登入並完成 Email 驗證後留言。'));
-    }
-
-    const { data, error } = await supabaseClient
-      .from('comments')
-      .select('id,user_id,body,created_at')
-      .eq('post_id', post.id)
-      .order('created_at', { ascending: true });
-
-    if (error) throw error;
-    memberCommentActions = new Set();
-
-    if (accessLevel >= 1) {
-      const { data: commentActions, error: actionError } = await supabaseClient
-        .from('forum_comment_actions')
-        .select('comment_id')
-        .eq('kind', 'like');
-
-      if (actionError) throw actionError;
-
-      memberCommentActions = new Set(
-        commentActions.map(item => item.comment_id)
-      );
-    }
-    if (!data.length) {
-      list.append(element('p', '目前還沒有留言。'));
-      return;
-    }
-
-    const userIds = [
-      ...new Set(data.map(comment => comment.user_id).filter(Boolean))
-    ];
-
-    const profileMap = new Map();
-
-    if (userIds.length) {
-      const { data: profiles, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('id,display_name,avatar_url')
-        .in('id', userIds);
-
-      if (!profileError && profiles) {
-        profiles.forEach(profile => {
-          profileMap.set(profile.id, profile);
-        });
-      }
-    }
-
-
-for (const comment of data) {
-  const author = profileMap.get(comment.user_id);
-  const authorRow = element('div', '', 'comment-author');
-
-  if (author?.avatar_url) {
-    const avatar = element('img');
-    avatar.src = author.avatar_url;
-    avatar.alt = '會員頭像';
-    avatar.width = 32;
-    avatar.height = 32;
-    avatar.style.width = '32px';
-    avatar.style.height = '32px';
-    avatar.style.objectFit = 'cover';
-    avatar.style.borderRadius = '50%';
-    authorRow.append(avatar);
-  }
-
-  authorRow.append(
-    element('span', author?.display_name || '匿名會員')
-  );
-
-  const commentBody = element('p', comment.body, 'forum-comment');
-
-  list.append(authorRow, commentBody);
-
-  if (accessLevel >= 1) {
-    const selected = memberCommentActions.has(comment.id);
-
-    const likeButton = action(
-      selected ? '♥ 已按讚' : '♡ 按讚',
-      async () => {
-        const query = supabaseClient
-          .from('forum_comment_actions');
-
-        if (memberCommentActions.has(comment.id)) {
-          const { error } = await query
-            .delete()
-            .eq('comment_id', comment.id)
-            .eq('user_id', currentUser.id)
-            .eq('kind', 'like');
-
-          if (error) throw error;
-
-          memberCommentActions.delete(comment.id);
-          likeButton.textContent = '♡ 按讚';
-          likeButton.setAttribute('aria-pressed', 'false');
-        } else {
-          const { error } = await query.insert({
-            user_id: currentUser.id,
-            comment_id: comment.id,
-            kind: 'like'
-          });
-
-          if (error) throw error;
-
-          memberCommentActions.add(comment.id);
-          likeButton.textContent = '♥ 已按讚';
-          likeButton.setAttribute('aria-pressed', 'true');
-        }
-      }
-    );
-
-        likeButton.setAttribute('aria-pressed', String(selected));
-    list.append(likeButton);
-  }
-}
-
-}
-
 function appendForumForm(label, buttonText, length, handler) {
     const form = element('form', '', 'dialog-form');
     const fieldLabel = element('label', label);
@@ -1768,11 +1751,338 @@ function appendForumForm(label, buttonText, length, handler) {
     return panel;
   }
 
-  function openPost(post) {
-    showFeed();
-    const article = document.getElementById('post-' + post.id);
-    article?.scrollIntoView({ block: 'start' });
-    article?.focus({ preventScroll: true });
+
+  async function openPost(post, jumpToComments = false) {
+    showForum('文章');
+    forumDialog.classList.add('article-reader');
+    const version = forumViewVersion;
+    const userId = currentUser?.id;
+    const isCurrent = () => version === forumViewVersion && forumDialog.open && currentUser?.id === userId;
+    const loading = element('p', '正在載入文章…', 'discussion-message');
+    forumContent.append(loading);
+    try {
+      const [{ data: fullPost, error }, stats] = await Promise.all([
+        supabaseClient.from('posts').select('id,user_id,title,body,board,created_at').eq('id', post.id).is('hidden_at', null).maybeSingle(),
+        fetchArticleStats([post.id])
+      ]);
+      if (!isCurrent()) return;
+      if (error) throw error;
+      if (!fullPost) {
+        loading.textContent = '這篇文章已被刪除或下架。';
+        return;
+      }
+      post = { ...post, ...fullPost };
+      for (const item of stats) articleStats.set(item.post_id, item);
+      updatePreviewStats(post);
+      const { data: profile } = await supabaseClient.from('profiles').select('display_name,avatar_url').eq('id', post.user_id).maybeSingle();
+      if (!isCurrent()) return;
+      const article = element('article', '', 'article-detail');
+      const byline = element('div', '', 'article-byline');
+      byline.append(dmAvatar(profile?.display_name, profile?.avatar_url, true),
+        action(profile?.display_name || '匿名會員', () => {
+          forumDialog.close();
+          openProfilePage(post.user_id);
+        }));
+      article.append(articleMeta(post), element('h1', post.title), byline,
+        element('div', post.body, 'article-content'));
+      const reactions = element('div', '', 'article-reactions');
+      reactions.setAttribute('role', 'group');
+      reactions.setAttribute('aria-label', '選擇文章表情，再按一次可取消');
+      let reacting = false;
+      function renderReactions() {
+        const stats = postStats(post);
+        reactions.replaceChildren();
+        for (const [key, label] of reactionTypes) {
+          const button = action('', async () => {
+            if (reacting || !requireMember()) return;
+            reacting = true;
+            reactions.querySelectorAll('button').forEach(node => node.disabled = true);
+            try {
+              const previous = postStats(post).mine;
+              const query = supabaseClient.from('forum_post_actions');
+              let result;
+              if (previous === key) {
+                result = await query.delete().eq('post_id', post.id).eq('kind', 'like').eq('user_id', currentUser.id);
+              } else {
+                result = await query.insert({ user_id: currentUser.id, post_id: post.id, kind: 'like', reaction: key });
+                if (result.error?.code === '23505') {
+                  result = await supabaseClient.from('forum_post_actions').update({ reaction: key })
+                    .eq('post_id', post.id).eq('kind', 'like').eq('user_id', currentUser.id);
+                }
+              }
+              if (result.error) throw result.error;
+              // Fetch aggregate counts instead of assuming a local +/-1 is still current.
+              const fresh = await fetchArticleStats([post.id]);
+              if (!isCurrent()) return;
+              for (const item of fresh) articleStats.set(item.post_id, item);
+              if (previous === key) memberActions.delete(post.id + ':like');
+              else memberActions.add(post.id + ':like');
+              updatePreviewStats(post);
+              forumMessage.textContent = '';
+            } finally {
+              reacting = false;
+              if (isCurrent()) renderReactions();
+            }
+          });
+          button.className = 'reaction-choice';
+          button.setAttribute('aria-pressed', String(stats.mine === key));
+          button.setAttribute('aria-label', label + '，' + Number(stats.reactions[key] || 0) + ' 人' + (stats.mine === key ? '，已選擇，再按取消' : ''));
+          button.title = label;
+          button.append(reactionIcon(key), element('span', label), element('span', String(stats.reactions[key] || 0)));
+          reactions.append(button);
+        }
+      }
+      renderReactions();
+      const tools = element('div', '', 'article-tools');
+      const follow = action('追蹤文章', async () => {
+        await changeAction(post.id, 'follow', follow, document.getElementById('post-' + post.id) || article);
+        follow.textContent = memberActions.has(post.id + ':follow') ? '已追蹤文章' : '追蹤文章';
+      });
+      follow.textContent = memberActions.has(post.id + ':follow') ? '已追蹤文章' : '追蹤文章';
+      follow.setAttribute('aria-pressed', String(memberActions.has(post.id + ':follow')));
+      tools.append(follow);
+      if (accessLevel >= 1) tools.append(action('檢舉', () => showReport(post)));
+      if (accessLevel >= 1 && post.user_id === currentUser?.id && (accessLevel >= 2 || !restrictedBoards.has(post.board))) {
+        tools.append(action('編輯文章', () => { forumDialog.close(); openWriterForMember(post); }));
+      }
+      if (accessLevel === 4 || (accessLevel >= 1 && post.user_id === currentUser?.id)) {
+        tools.append(action('刪除文章', async () => {
+          if (await deletePost(post)) {
+            forumDialog.close();
+            await loadMemberPosts();
+            feedMessage.textContent = '文章已刪除。';
+          }
+        }));
+      }
+      article.append(reactions, tools);
+      const discussion = element('section', '', 'discussion-section');
+      discussion.setAttribute('aria-label', '留言討論區');
+      forumContent.replaceChildren(article, discussion);
+      await loadDiscussion(post, discussion, isCurrent);
+      if (jumpToComments && isCurrent()) discussion.scrollIntoView({ block: 'start' });
+    } catch {
+      if (isCurrent()) {
+        loading.textContent = '文章暫時無法載入，請再試一次。';
+        if (loading.isConnected) loading.append(action('重新載入', () => openPost(post, jumpToComments)));
+        else forumMessage.textContent = '留言暫時無法載入，請關閉文章後重新開啟。';
+      }
+    }
+  }
+
+  async function showComments(post) { return openPost(post, true); }
+
+  async function loadDiscussion(post, container, isCurrent) {
+    const heading = element('h2', '留言討論');
+    const message = element('p', '正在載入留言…', 'discussion-message');
+    message.setAttribute('role', 'status');
+    const list = element('div', '', 'discussion-list');
+    container.append(heading, message, list);
+    let offset = 0;
+    let exhausted = false;
+    let loading = false;
+    let records = [];
+    const profiles = new Map();
+    const stats = new Map();
+    const threadOpen = new Set();
+    const more = action('載入更多留言', () => loadMore());
+    more.hidden = true;
+    let activeReplyForm = null;
+
+    function commentComposer(parent = null) {
+      const form = element('form', '', 'dialog-form discussion-compose');
+      const replyName = parent ? profiles.get(parent.user_id)?.display_name || '匿名會員' : '';
+      const label = element('label', parent ? '回覆 ' + replyName : '留下你的想法');
+      const input = element('textarea');
+      input.rows = 3;
+      input.maxLength = 5000;
+      input.required = true;
+      input.placeholder = parent ? '輸入回覆內容…' : '一起加入討論…';
+      label.append(input);
+      const controls = element('div', '', 'dialog-actions');
+      const submit = element('button', parent ? '送出回覆' : '送出留言', 'btn btn-primary');
+      submit.type = 'submit';
+      if (parent) controls.append(action('取消', () => { form.remove(); activeReplyForm = null; }));
+      controls.append(submit);
+      const localMessage = element('p', '', 'discussion-message');
+      localMessage.setAttribute('role', 'status');
+      form.append(label, controls, localMessage);
+      let busy = false;
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const body = input.value.trim();
+        if (!body || busy || !isCurrent() || !requireMember()) return;
+        busy = true;
+        submit.disabled = true;
+        localMessage.textContent = '送出中…';
+        let accepted = false;
+        try {
+          const { data, error } = await supabaseClient.from('comments').insert({
+            post_id: post.id, user_id: currentUser.id, body, parent_id: parent?.id || null
+          }).select('id,user_id,body,created_at,parent_id').single();
+          if (error) throw error;
+          accepted = true;
+          if (!isCurrent()) return;
+          input.value = '';
+          records.push(data);
+          profiles.set(currentUser.id, profiles.get(currentUser.id) || { display_name: '我' });
+          stats.set(data.id, { likes: 0, mine: false });
+          if (parent) threadOpen.add(rootId(parent));
+          // Retain the main composer and drafts when repainting the discussion list.
+          if (parent) activeReplyForm = null;
+          renderComments();
+          if (parent) form.remove();
+          localMessage.textContent = '已送出。';
+          const current = postStats(post);
+          current.comments = Number(current.comments) + 1;
+          articleStats.set(post.id, current);
+          updatePreviewStats(post);
+          heading.textContent = '留言討論 ' + current.comments;
+        } catch {
+          if (isCurrent()) localMessage.textContent = accepted ? '留言已送出，請重新開啟文章查看。' : '送出失敗，內容已保留，請稍後再試。';
+        } finally { busy = false; submit.disabled = false; }
+      });
+      return { form, input };
+    }
+
+    function rootId(comment) {
+      const byId = new Map(records.map(item => [item.id, item]));
+      let item = comment;
+      const visited = new Set();
+      while (item.parent_id && byId.has(item.parent_id) && !visited.has(item.id)) {
+        visited.add(item.id);
+        item = byId.get(item.parent_id);
+      }
+      return item.id;
+    }
+
+    function renderComment(comment, index) {
+      const node = element('article', '', 'discussion-comment');
+      node.id = 'comment-' + comment.id;
+      const profile = profiles.get(comment.user_id);
+      const identity = element('div', '', 'discussion-identity');
+      identity.append(element('span', profile?.display_name || '匿名會員', 'discussion-name'),
+        element('span', 'B' + (index + 1) + '・' + articleTime(comment.created_at), 'discussion-time'));
+      const author = element('div', '', 'discussion-author');
+      author.append(dmAvatar(profile?.display_name, profile?.avatar_url, true), identity);
+      node.append(author);
+      if (comment.parent_id) {
+        const target = records.find(item => item.id === comment.parent_id);
+        node.append(element('p', '回覆 ' + (target ? profiles.get(target.user_id)?.display_name || '匿名會員' : '先前留言'), 'discussion-reply-to'));
+      }
+      node.append(element('p', comment.body, 'discussion-body'));
+      const controls = element('div', '', 'discussion-actions');
+      let liking = false;
+      const like = action('', async () => {
+        if (liking || !requireMember()) return;
+        liking = true;
+        try {
+          const selected = stats.get(comment.id)?.mine;
+          const query = supabaseClient.from('forum_comment_actions');
+          const { error } = selected
+            ? await query.delete().eq('comment_id', comment.id).eq('user_id', currentUser.id).eq('kind', 'like')
+            : await query.insert({ comment_id: comment.id, user_id: currentUser.id, kind: 'like' });
+          if (error) throw error;
+          const { data, error: readError } = await supabaseClient.rpc('forum_comment_stats', { comment_ids: [comment.id] });
+          if (readError) throw readError;
+          if (!isCurrent()) return;
+          stats.set(comment.id, data[0] || { likes: 0, mine: false });
+          paintLike();
+        } finally { liking = false; }
+      });
+      function paintLike() {
+        const item = stats.get(comment.id) || { likes: 0, mine: false };
+        like.textContent = (item.mine ? '♥ ' : '♡ ') + item.likes;
+        like.setAttribute('aria-label', '按讚留言，' + item.likes + ' 個讚');
+        like.setAttribute('aria-pressed', String(item.mine));
+      }
+      paintLike();
+      const reply = action('回覆', () => {
+        if (!requireMember()) return;
+        if (activeReplyForm?.isConnected) {
+          activeReplyForm.querySelector('textarea')?.focus();
+          message.textContent = '請先送出或取消目前的回覆。';
+          return;
+        }
+        const composer = commentComposer(comment);
+        activeReplyForm = composer.form;
+        node.append(composer.form);
+        composer.input.focus({ preventScroll: true });
+      });
+      controls.append(like, reply);
+      node.append(controls);
+      return node;
+    }
+
+    function renderComments() {
+      // Preserve an in-progress reply draft when a new page of comments arrives.
+      const draft = activeReplyForm;
+      const draftParent = draft?.parentElement?.id;
+      list.replaceChildren();
+      const roots = new Map();
+      const order = new Map(records.map((item, index) => [item.id, index]));
+      for (const comment of records) {
+        const id = rootId(comment);
+        if (!roots.has(id)) roots.set(id, []);
+        roots.get(id).push(comment);
+      }
+      for (const [id, items] of roots) {
+        const root = items.find(item => item.id === id) || items[0];
+        const node = renderComment(root, order.get(root.id));
+        const replies = items.filter(item => item !== root);
+        if (replies.length) {
+          const thread = element('details', '', 'discussion-thread');
+          thread.open = threadOpen.has(id);
+          thread.addEventListener('toggle', () => {
+            if (thread.open) threadOpen.add(id); else threadOpen.delete(id);
+          });
+          thread.append(element('summary', '查看 ' + replies.length + ' 則回覆'));
+          for (const comment of replies) thread.append(renderComment(comment, order.get(comment.id)));
+          node.append(thread);
+        }
+        list.append(node);
+      }
+      if (!records.length) list.append(element('p', '還沒有留言，成為第一個加入討論的人吧。', 'discussion-message'));
+      if (draft && draftParent) {
+        const target = [...list.querySelectorAll('.discussion-comment')].find(node => node.id === draftParent);
+        if (target) target.append(draft);
+      }
+    }
+
+    async function loadMore() {
+      if (loading || exhausted || !isCurrent()) return;
+      loading = true;
+      more.disabled = true;
+      try {
+        const { data, error } = await supabaseClient.from('comments')
+          .select('id,user_id,body,created_at,parent_id').eq('post_id', post.id)
+          .order('created_at', { ascending: true }).order('id', { ascending: true }).range(offset, offset + 49);
+        if (error) throw error;
+        const ids = [...new Set(data.map(item => item.user_id).filter(id => !profiles.has(id)))];
+        const [{ data: people, error: profileError }, { data: counts, error: countError }] = await Promise.all([
+          ids.length ? supabaseClient.from('profiles').select('id,display_name,avatar_url').in('id', ids) : Promise.resolve({ data: [] }),
+          supabaseClient.rpc('forum_comment_stats', { comment_ids: data.map(item => item.id) })
+        ]);
+        if (profileError || countError) throw profileError || countError;
+        if (!isCurrent()) return;
+        for (const profile of people || []) profiles.set(profile.id, profile);
+        for (const item of counts || []) stats.set(item.comment_id, item);
+        const existing = new Set(records.map(item => item.id));
+        records.push(...data.filter(item => !existing.has(item.id)));
+        records.sort((a,b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+        offset += data.length;
+        exhausted = data.length < 50;
+        renderComments();
+        heading.textContent = '留言討論 ' + postStats(post).comments;
+        message.textContent = '';
+        more.hidden = exhausted;
+      } catch {
+        if (isCurrent()) { message.textContent = '留言暫時無法載入，請按下方按鈕重試。'; more.hidden = false; }
+      } finally { loading = false; more.disabled = false; }
+    }
+    container.append(more);
+    if (accessLevel >= 1) container.append(commentComposer().form);
+    else container.append(element('p', '登入並完成 Email 驗證後，即可按讚、留言與回覆。', 'discussion-message'));
+    await loadMore();
   }
 
   function openBoardsPage() {
