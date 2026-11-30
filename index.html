@@ -809,8 +809,8 @@
 
 
     /* Gentle homepage motion; text stays stationary after its entrance. */
-    .hero.hero-animated { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 48px; background: linear-gradient(120deg, #182131, #17263d); }
-    .hero-animated::before { content: ""; position: absolute; z-index: -1; inset: -75%; pointer-events: none; background: radial-gradient(ellipse at 28% 45%, #75a7f43b 0, transparent 38%), radial-gradient(ellipse at 72% 60%, #437cff2b 0, transparent 36%); animation: hero-ambient-drift 11s ease-in-out infinite alternate; }
+    .hero.hero-animated { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 25px; background: linear-gradient(120deg, #182131, #17263d); }
+    .hero-animated::before { content: ""; position: absolute; z-index: -1; inset: -75%; pointer-events: none; background: radial-gradient(ellipse at 28% 45%, #75a7f466 0, transparent 38%), radial-gradient(ellipse at 72% 60%, #437cff42 0, transparent 36%); animation: hero-ambient-drift 11s ease-in-out infinite alternate; }
     .hero-animated::after { content: ""; position: absolute; z-index: -1; right: -65px; top: -110px; width: 320px; height: 320px; border: 1px solid #75a7f41c; border-radius: 42%; box-shadow: 0 0 0 32px #75a7f407, 0 0 0 64px #75a7f405; pointer-events: none; animation: hero-orbit 20s linear infinite; }
     .hero-animated > div:not(.hero-tag) { min-width: 0; }
     .hero-animated h1 { animation: hero-copy-in .65s ease-out both; }
@@ -819,25 +819,36 @@
     .hero-spark { position: absolute; pointer-events: none; z-index: -1; color: #a9caff; font-size: 18px; opacity: .35; animation: hero-spark-glow 4.5s ease-in-out infinite alternate; }
     .hero-spark-one { right: 31%; top: 18%; }
     .hero-spark-two { right: 9%; bottom: 27%; font-size: 12px; animation-delay: -2s; }
-    .hero-motion-toggle { position: absolute; right: 14px; bottom: 10px; padding: 4px 9px; min-height: 28px; border: 1px solid var(--line); border-radius: 20px; background: #111b2a99; color: var(--muted); font-size: 14px; line-height: 1.4; cursor: pointer; }
-    .hero-motion-toggle:hover { color: var(--ink); border-color: var(--blue); }
-    .hero-motion-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-    .hero-animated.is-motion-paused::before, .hero-animated.is-motion-paused::after,
-    .hero-animated.is-motion-paused .hero-tag, .hero-animated.is-motion-paused .hero-spark { animation-play-state: paused; }
     @keyframes hero-ambient-drift {
-      from { transform: translate3d(-4%, -2%, 0) rotate(-8deg) scale(.95); }
-      to { transform: translate3d(5%, 3%, 0) rotate(8deg) scale(1.08); }
+      from { transform: translate3d(-8%, -5%, 0) rotate(-14deg) scale(.9); }
+      to { transform: translate3d(9%, 7%, 0) rotate(14deg) scale(1.15); }
     }
     @keyframes hero-orbit { to { transform: rotate(360deg); } }
-    @keyframes hero-tag-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-    @keyframes hero-spark-glow { from { opacity: .2; transform: translateY(3px) scale(.85); } to { opacity: .7; transform: translateY(-4px) scale(1.08); } }
+    @keyframes hero-tag-float { 0%, 100% { transform: translateY(4px) rotate(-1deg); } 50% { transform: translateY(-14px) rotate(1.5deg); } }
+    @keyframes hero-spark-glow { from { opacity: .25; transform: translateY(6px) scale(.8); } to { opacity: .9; transform: translateY(-10px) scale(1.3); } }
     @keyframes hero-copy-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
     @media (prefers-reduced-motion: reduce) {
       .hero-animated::before, .hero-animated::after, .hero-animated h1, .hero-animated p,
       .hero-animated .hero-tag, .hero-animated .hero-spark { animation: none; }
-      .hero-motion-toggle { display: none; }
       .hero.hero-animated { padding-bottom: 25px; }
     }
+
+
+    .feed-comment-previews { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); cursor: default; }
+    .feed-comment-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; color: var(--muted); font-size: 14px; }
+    .feed-comment-all { padding: 5px 0; border: 0; background: none; color: var(--blue); font-size: 14px; }
+    .feed-comment-preview-row { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid #2b3a5266; background: transparent; text-align: left; color: var(--ink); }
+    .feed-comment-preview-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+    .feed-comment-preview-row:hover .feed-comment-preview-body { color: var(--accent-text); }
+    .feed-comment-preview-row > .dm-avatar { width: 26px; height: 26px; flex: 0 0 26px; }
+    .feed-comment-preview-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+    .feed-comment-preview-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; line-height: 1.5; }
+    .feed-comment-preview-identity strong { font-size: 14px; overflow-wrap: anywhere; }
+    .feed-comment-preview-time { font-size: 12px; color: var(--muted); }
+    .feed-comment-preview-body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .feed-comment-preview-likes { flex: 0 0 auto; margin-top: 2px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .feed-comment-preview-error { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 14px; }
+    .feed-comment-preview-row:focus-visible, .feed-comment-all:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 5px; }
 
   </style>
 </head>
@@ -885,7 +896,6 @@
           <div class="hero-tag">🦷 專屬牙科人的交流論壇</div>
           <span class="hero-spark hero-spark-one" aria-hidden="true">✦</span>
           <span class="hero-spark hero-spark-two" aria-hidden="true">✧</span>
-          <button type="button" class="hero-motion-toggle" id="heroMotionToggle" aria-pressed="false">暫停動畫</button>
         </section>
         <div class="panel">
           <div class="feed-tabs">
@@ -989,25 +999,6 @@
 
   <script>
 
-    const heroMotionBanner = document.querySelector('.hero-animated');
-    const heroMotionToggle = document.getElementById('heroMotionToggle');
-    if (heroMotionBanner && heroMotionToggle) {
-      let heroMotionPaused = false;
-      try { heroMotionPaused = sessionStorage.getItem('goddenworld:hero-motion-paused') === '1'; } catch { /* Motion controls also work without storage. */ }
-      function renderHeroMotion() {
-        heroMotionBanner.classList.toggle('is-motion-paused', heroMotionPaused);
-        heroMotionToggle.textContent = heroMotionPaused ? '播放動畫' : '暫停動畫';
-        heroMotionToggle.setAttribute('aria-pressed', String(heroMotionPaused));
-        heroMotionToggle.setAttribute('aria-label', heroMotionPaused ? '播放首頁動畫' : '暫停首頁動畫');
-      }
-      heroMotionToggle.addEventListener('click', () => {
-        heroMotionPaused = !heroMotionPaused;
-        renderHeroMotion();
-        try { sessionStorage.setItem('goddenworld:hero-motion-paused', heroMotionPaused ? '1' : '0'); } catch { /* Keep the current page preference. */ }
-      });
-      renderHeroMotion();
-    }
-
     const postList = document.getElementById("postList");
     const searchInput = document.getElementById("searchInput");
     const emptyState = document.getElementById("emptyState");
@@ -1020,7 +1011,7 @@
       let shown = 0;
       postList.querySelectorAll(".post").forEach(post => {
         const matchesCategory = selectedCategory === "全部" || post.dataset.category === selectedCategory;
-        const matchesKeyword = (post.dataset.title + " " + post.innerText).toLowerCase().includes(keyword);
+        const matchesKeyword = [post.dataset.title, post.dataset.searchBody || "", post.dataset.category].join(" ").toLowerCase().includes(keyword);
         const visible = matchesCategory && matchesKeyword && (selectedFeed !== "追蹤" || post.dataset.followed === "true");
         post.style.display = visible ? "" : "none";
         if (visible) shown++;
@@ -1879,10 +1870,79 @@ function refreshMembership(userId) {
     });
   }
 
+
+  const feedPreviewTickets = new Map();
+
+  function renderFeedCommentPreviews(post, bundle) {
+    const section = element('section', '', 'feed-comment-previews');
+    section.setAttribute('aria-label', bundle.total > 5 ? '熱門留言預覽' : '留言預覽');
+    const header = element('div', '', 'feed-comment-preview-head');
+    header.append(element('strong', bundle.total > 5 ? '熱門留言' : '留言預覽'));
+    const all = action('全部 ' + bundle.total + ' 則', () => openPost(post, true));
+    all.className = 'feed-comment-all';
+    header.append(all);
+    section.append(header);
+    for (const comment of bundle.comments.slice(0, 5)) {
+      const row = action('', () => openPost(post, true, comment.id));
+      row.className = 'feed-comment-preview-row';
+      const copy = element('span', '', 'feed-comment-preview-copy');
+      const identity = element('span', '', 'feed-comment-preview-identity');
+      identity.append(element('strong', comment.name || '匿名會員'),
+        element('time', articleTime(comment.created_at), 'feed-comment-preview-time'));
+      const body = (comment.body || '').replace(/\s+/g, ' ').trim();
+      let preview = body;
+      if (comment.image_count) preview += (preview ? ' ' : '') + '〔圖片 ' + comment.image_count + ' 張〕';
+      if (comment.is_reply) preview = '回覆留言・' + preview;
+      copy.append(identity, element('span', preview || '圖片留言', 'feed-comment-preview-body'));
+      const likes = element('span', '♡ ' + Number(comment.likes || 0), 'feed-comment-preview-likes');
+      row.setAttribute('aria-label', (comment.name || '匿名會員') + '：' + preview + '，' + Number(comment.likes || 0) + ' 個讚，開啟留言');
+      row.append(dmAvatar(comment.name, comment.avatar_url, true), copy, likes);
+      section.append(row);
+    }
+    return section;
+  }
+
+  async function loadFeedCommentPreviews(posts, version = postLoadVersion) {
+    const tickets = new Map(posts.map(post => {
+      const ticket = (feedPreviewTickets.get(post.id) || 0) + 1;
+      feedPreviewTickets.set(post.id, ticket);
+      return [post.id, ticket];
+    }));
+    for (let offset = 0; offset < posts.length; offset += 100) {
+      const chunk = posts.slice(offset, offset + 100);
+      try {
+        const { data, error } = await supabaseClient.rpc('forum_feed_comment_previews', { post_ids: chunk.map(post => post.id) });
+        if (version !== postLoadVersion) return;
+        if (error) throw error;
+        const byPost = new Map((data || []).map(bundle => [bundle.post_id, bundle]));
+        for (const post of chunk) {
+          if (feedPreviewTickets.get(post.id) !== tickets.get(post.id)) continue;
+          const article = document.getElementById('post-' + post.id);
+          if (!article || !postList.contains(article)) continue;
+          article.querySelector('.feed-comment-previews')?.remove();
+          const bundle = byPost.get(post.id);
+          if (bundle?.comments?.length) article.append(renderFeedCommentPreviews(post, bundle));
+        }
+      } catch {
+        if (version !== postLoadVersion) return;
+        for (const post of chunk) {
+          if (feedPreviewTickets.get(post.id) !== tickets.get(post.id)) continue;
+          const article = document.getElementById('post-' + post.id);
+          if (!article || !postList.contains(article) || article.querySelector('.feed-comment-previews') || !postStats(post).comments) continue;
+          const fallback = element('div', '', 'feed-comment-previews feed-comment-preview-error');
+          fallback.append(element('span', '留言預覽暫時無法載入。'),
+            action('重試', () => loadFeedCommentPreviews([post], postLoadVersion)));
+          article.append(fallback);
+        }
+      }
+    }
+  }
+
   function renderPost(post) {
     const article = element('article', '', 'post member-post article-preview');
     article.id = 'post-' + post.id;
     article.dataset.postId = post.id;
+    article.dataset.searchBody = post.body || '';
     article.dataset.category = post.board;
     article.dataset.title = post.title;
     article.dataset.followed = String(memberActions.has(post.id + ':follow'));
@@ -2019,6 +2079,7 @@ async function loadMemberPosts() {
     postList.replaceChildren(...feedPosts.map(renderPost));
     filterPosts();
     loadPostThumbnails(feedPosts, version);
+    loadFeedCommentPreviews(feedPosts, version);
   }
 
 
@@ -2687,6 +2748,7 @@ function appendForumForm(label, buttonText, length, handler) {
           articleStats.set(post.id, current);
           updatePreviewStats(post);
           heading.textContent = '留言討論 ' + current.comments;
+          loadFeedCommentPreviews([post], postLoadVersion);
         } catch (error) {
           if (isCurrent()) localMessage.textContent = accepted ? '留言已送出，請重新開啟文章查看。' : '送出失敗，文字與圖片已保留，請稍後再試。';
         } finally { busy = false; input.readOnly = false; attachments.finish(); submit.disabled = attachments.processing; }
@@ -2738,6 +2800,7 @@ function appendForumForm(label, buttonText, length, handler) {
           if (!isCurrent()) return;
           stats.set(comment.id, data[0] || { likes: 0, mine: false });
           paintLike();
+          loadFeedCommentPreviews([post], postLoadVersion);
         } finally { liking = false; }
       });
       function paintLike() {
