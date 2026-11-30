@@ -786,6 +786,27 @@
       .social-notice-avatar, .social-notice-avatar > .dm-avatar { width: 42px; height: 42px; flex-basis: 42px; }
     }
 
+
+    .profile-article-list { padding: 0; overflow: hidden; }
+    .profile-article-list > h2 { padding: 18px 20px 0; }
+    .profile-article-list > .small-note { padding: 0 20px 18px; }
+    .profile-article-list .article-preview h2 { font-size: 20px; margin: 0 0 12px; padding: 0; }
+    .comment-attachments { min-width: 0; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }
+    .comment-image-label { display: block; color: var(--accent-text); font-size: 14px; }
+    .comment-image-label input { display: block; width: 100%; margin-top: 8px; font-size: 14px; }
+    .comment-attachments .post-image-previews { margin-top: 10px; }
+    .comment-attachments .post-image-previews:empty { display: none; }
+    .comment-image-gallery { grid-template-columns: repeat(auto-fit, minmax(95px, 140px)); gap: 10px; margin: 12px 0 16px 42px; }
+    .comment-image-gallery img { height: 112px; object-fit: cover; border-radius: 10px; }
+    .comment-image-gallery figcaption { font-size: 12px; }
+    .comment-image-gallery > .discussion-message { grid-column: 1 / -1; }
+    .discussion-thread .comment-image-gallery { margin-left: 0; }
+    @media (max-width: 650px) {
+      .profile-article-list .article-preview h2 { font-size: 18px; }
+      .comment-image-gallery { margin-left: 0; grid-template-columns: repeat(auto-fit, minmax(90px, 120px)); }
+      .comment-image-gallery img { height: 100px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1155,6 +1176,7 @@ let memberCommentActions = new Set();
   }
 
   function showForum(title) {
+    disposeCommentAttachments();
     forumViewVersion++;
     forumDialog.classList.remove('article-reader');
     authDialog.close();
@@ -1458,15 +1480,15 @@ function refreshMembership(userId) {
     return writerImages.map(item => item.path);
   }
 
-  async function appendArticleImages(article, paths, isCurrent) {
+  async function appendArticleImages(article, paths, isCurrent, bucket = 'post-images', compact = false) {
     if (!paths?.length) return;
-    const gallery = element('div', '', 'article-image-gallery');
+    const gallery = element('div', '', compact ? 'article-image-gallery comment-image-gallery' : 'article-image-gallery');
     const status = element('p', '正在載入圖片…', 'discussion-message');
     gallery.append(status);
     article.append(gallery);
     async function loadImages() {
       try {
-        const { data, error } = await supabaseClient.storage.from('post-images').createSignedUrls(paths, 600);
+        const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrls(paths, 600);
         if (!isCurrent()) return;
         if (error) throw error;
         gallery.replaceChildren();
@@ -1481,7 +1503,7 @@ function refreshMembership(userId) {
           link.setAttribute('aria-label', '開啟原圖 ' + (i + 1));
           const image = element('img');
           image.src = result.signedUrl;
-          image.alt = '文章圖片 ' + (i + 1);
+          image.alt = (compact ? '留言圖片 ' : '文章圖片 ') + (i + 1);
           image.loading = 'lazy';
           image.decoding = 'async';
           image.referrerPolicy = 'no-referrer';
@@ -1797,12 +1819,15 @@ function refreshMembership(userId) {
     post.comments = [{ count: Number(stats.comments) }];
     const feedPost = feedPosts.find(item => item.id === post.id);
     if (feedPost) feedPost.comments = post.comments;
-    document.getElementById('post-' + post.id)?.querySelector('.article-preview-counts')?.replaceWith(previewCounts(post));
+    document.querySelectorAll('.article-preview').forEach(article => {
+      if (article.dataset.postId === post.id) article.querySelector('.article-preview-counts')?.replaceWith(previewCounts(post));
+    });
   }
 
   function renderPost(post) {
     const article = element('article', '', 'post member-post article-preview');
     article.id = 'post-' + post.id;
+    article.dataset.postId = post.id;
     article.dataset.category = post.board;
     article.dataset.title = post.title;
     article.dataset.followed = String(memberActions.has(post.id + ':follow'));
@@ -1834,16 +1859,16 @@ function refreshMembership(userId) {
   }
 
 
-  async function loadPostThumbnails(posts, version) {
+  async function loadPostThumbnails(posts, version, root = postList, isCurrent = () => version === postLoadVersion) {
     const paths = [...new Set(posts.map(post => post.image_paths?.[0]).filter(Boolean))];
     for (let offset = 0; offset < paths.length; offset += 200) {
       try {
         const { data, error } = await supabaseClient.storage.from('post-images')
           .createSignedUrls(paths.slice(offset, offset + 200), 3600);
-        if (version !== postLoadVersion) return;
+        if (!isCurrent()) return;
         if (error) throw error;
         const urls = new Map((data || []).filter(item => item.signedUrl && !item.error).map(item => [item.path, item.signedUrl]));
-        postList.querySelectorAll('.article-thumbnail').forEach(button => {
+        root.querySelectorAll('.article-thumbnail').forEach(button => {
           const url = urls.get(button.dataset.imagePath);
           if (!url || button.querySelector('img')) return;
           const image = element('img');
@@ -1862,12 +1887,12 @@ function refreshMembership(userId) {
           button.append(image);
         });
       } catch {
-        if (version !== postLoadVersion) return;
+        if (!isCurrent()) return;
         // An image service failure should not prevent browsing or opening the article.
       }
     }
-    if (version === postLoadVersion) {
-      postList.querySelectorAll('.article-thumbnail-placeholder').forEach(item => { item.textContent = '點入查看圖片'; });
+    if (isCurrent()) {
+      root.querySelectorAll('.article-thumbnail-placeholder').forEach(item => { item.textContent = '點入查看圖片'; });
     }
   }
 
@@ -2400,6 +2425,134 @@ function appendForumForm(label, buttonText, length, handler) {
 
   async function showComments(post) { return openPost(post, true); }
 
+
+  const commentAttachmentControllers = new Set();
+
+  function disposeCommentAttachments() {
+    for (const controller of [...commentAttachmentControllers]) controller.dispose();
+  }
+
+  function createCommentAttachments(ownerId, isCurrent, onState, onMessage) {
+    const root = element('div', '', 'comment-attachments');
+    const pickerLabel = element('label', '加入圖片（最多 4 張）', 'comment-image-label');
+    const fileInput = element('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/jpeg,image/png,image/webp';
+    fileInput.multiple = true;
+    pickerLabel.append(fileInput);
+    const hint = element('p', '支援 JPG、PNG、WebP，每張原始檔限 10 MB；可只傳圖片。', 'post-image-hint');
+    const previews = element('div', '', 'post-image-previews');
+    root.append(pickerLabel, hint, previews);
+    let items = [];
+    let processing = false;
+    let locked = false;
+    let disposed = false;
+    let generation = 0;
+    async function removeDrafts(paths) {
+      if (!paths.length) return;
+      try { await supabaseClient.storage.from('comment-images').remove(paths); } catch { /* Retryable draft cleanup. */ }
+    }
+    function render() {
+      previews.replaceChildren();
+      fileInput.disabled = locked || processing || disposed;
+      items.forEach((item, index) => {
+        const tile = element('div', '', 'post-image-tile');
+        const image = element('img');
+        image.src = item.localUrl;
+        image.alt = '留言待上傳圖片 ' + (index + 1);
+        const remove = action('移除', () => {
+          if (locked || processing || disposed) return;
+          items = items.filter(value => value !== item);
+          URL.revokeObjectURL(item.localUrl);
+          if (item.path) removeDrafts([item.path]);
+          render();
+          onState();
+        });
+        remove.className = 'post-image-remove';
+        remove.disabled = locked || processing || disposed;
+        remove.setAttribute('aria-label', '移除留言圖片 ' + (index + 1));
+        tile.append(image, element('span', '圖片 ' + (index + 1), 'post-image-label'), remove);
+        previews.append(tile);
+      });
+    }
+    const controller = {
+      root, get count() { return items.length; }, get processing() { return processing; },
+      lock(value) { locked = value; render(); },
+      clear(saved = false) {
+        generation++;
+        const previous = items;
+        items = [];
+        for (const item of previous) URL.revokeObjectURL(item.localUrl);
+        if (!saved) removeDrafts(previous.map(item => item.path).filter(Boolean));
+        fileInput.value = '';
+        render();
+      },
+      dispose() {
+        disposed = true;
+        commentAttachmentControllers.delete(controller);
+        // An in-flight upload checks disposed after it settles and cleans up its object.
+        if (!locked) controller.clear();
+      },
+      async upload() {
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (!isCurrent() || currentUser?.id !== ownerId || disposed) throw Error('登入或文章狀態已變更。');
+          if (item.uploaded) continue;
+          if (!item.path) {
+            const extension = item.blob.type === 'image/webp' ? 'webp' : item.blob.type === 'image/jpeg' ? 'jpg' : 'png';
+            item.path = ownerId + '/' + crypto.randomUUID() + '.' + extension;
+          }
+          onMessage('正在上傳留言圖片 ' + (i + 1) + ' / ' + items.length + '…');
+          const { error } = await supabaseClient.storage.from('comment-images')
+            .upload(item.path, item.blob, { contentType: item.blob.type, upsert: false });
+          if (error && String(error.statusCode) !== '409') throw Error('圖片上傳失敗，文字與圖片已保留，請稍後再試。');
+          item.uploaded = true;
+        }
+        if (!isCurrent() || currentUser?.id !== ownerId || disposed) throw Error('登入或文章狀態已變更。');
+        return items.map(item => item.path);
+      },
+      finish() {
+        locked = false;
+        if (disposed || !isCurrent()) controller.clear();
+        else render();
+      }
+    };
+    fileInput.addEventListener('change', async () => {
+      if (processing || locked || disposed) return;
+      const files = [...fileInput.files];
+      if (items.length + files.length > 4) {
+        onMessage('每則留言最多可加入 4 張圖片。');
+        fileInput.value = '';
+        return;
+      }
+      const version = generation;
+      processing = true;
+      render();
+      onState();
+      onMessage('正在處理留言圖片…');
+      try {
+        for (const file of files) {
+          const item = await preparePostImage(file);
+          if (version !== generation || disposed || !isCurrent()) { URL.revokeObjectURL(item.localUrl); return; }
+          items.push(item);
+          render();
+        }
+        onMessage(files.length ? '圖片已加入，可預覽或移除後再送出。' : '');
+      } catch (error) {
+        if (!disposed && isCurrent()) onMessage(error.message);
+      } finally {
+        processing = false;
+        fileInput.value = '';
+        if (!disposed && isCurrent()) { render(); onState(); }
+      }
+    });
+    render();
+    commentAttachmentControllers.add(controller);
+    return controller;
+  }
+
+  forumDialog.addEventListener('close', disposeCommentAttachments);
+
   async function loadDiscussion(post, container, isCurrent, focusCommentId = null) {
     const heading = element('h2', '留言討論');
     const message = element('p', '正在載入留言…', 'discussion-message');
@@ -2424,34 +2577,45 @@ function appendForumForm(label, buttonText, length, handler) {
       const input = element('textarea');
       input.rows = 3;
       input.maxLength = 5000;
-      input.required = true;
+      input.required = false;
       input.placeholder = parent ? '輸入回覆內容…' : '一起加入討論…';
       label.append(input);
       const controls = element('div', '', 'dialog-actions');
       const submit = element('button', parent ? '送出回覆' : '送出留言', 'btn btn-primary');
       submit.type = 'submit';
-      if (parent) controls.append(action('取消', () => { form.remove(); activeReplyForm = null; }));
+      if (parent) controls.append(action('取消', () => { if (busy || attachments.processing) return; attachments.dispose(); form.remove(); activeReplyForm = null; }));
       controls.append(submit);
       const localMessage = element('p', '', 'discussion-message');
       localMessage.setAttribute('role', 'status');
-      form.append(label, createEmojiToolbar(input), controls, localMessage);
       let busy = false;
+      const ownerId = currentUser.id;
+      const attachments = createCommentAttachments(ownerId, isCurrent,
+        () => { submit.disabled = busy || attachments.processing; },
+        text => { localMessage.textContent = text; });
+      form.append(label, createEmojiToolbar(input), attachments.root, controls, localMessage);
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const body = input.value.trim();
-        if (!body || busy || !isCurrent() || !requireMember()) return;
+        if (busy || attachments.processing || !isCurrent() || !requireMember()) return;
+        if (!body && !attachments.count) { localMessage.textContent = '請輸入留言或加入圖片。'; return; }
+        if (currentUser.id !== ownerId) { localMessage.textContent = '登入狀態已變更，請重新開啟文章。'; return; }
         busy = true;
+        attachments.lock(true);
         closeEmojiFor(form);
         input.readOnly = true;
         submit.disabled = true;
         localMessage.textContent = '送出中…';
         let accepted = false;
         try {
+          const image_paths = await attachments.upload();
+          if (!isCurrent() || currentUser?.id !== ownerId) throw Error('登入狀態已變更。');
+          localMessage.textContent = '正在送出留言…';
           const { data, error } = await supabaseClient.from('comments').insert({
-            post_id: post.id, user_id: currentUser.id, body, parent_id: parent?.id || null
-          }).select('id,user_id,body,created_at,parent_id').single();
+            post_id: post.id, user_id: ownerId, body, parent_id: parent?.id || null, image_paths
+          }).select('id,user_id,body,created_at,parent_id,image_paths').single();
           if (error) throw error;
           accepted = true;
+          attachments.clear(true);
           if (!isCurrent()) return;
           input.value = '';
           records.push(data);
@@ -2461,16 +2625,16 @@ function appendForumForm(label, buttonText, length, handler) {
           // Retain the main composer and drafts when repainting the discussion list.
           if (parent) activeReplyForm = null;
           renderComments();
-          if (parent) form.remove();
+          if (parent) { attachments.dispose(); form.remove(); }
           localMessage.textContent = '已送出。';
           const current = postStats(post);
           current.comments = Number(current.comments) + 1;
           articleStats.set(post.id, current);
           updatePreviewStats(post);
           heading.textContent = '留言討論 ' + current.comments;
-        } catch {
-          if (isCurrent()) localMessage.textContent = accepted ? '留言已送出，請重新開啟文章查看。' : '送出失敗，內容已保留，請稍後再試。';
-        } finally { busy = false; input.readOnly = false; submit.disabled = false; }
+        } catch (error) {
+          if (isCurrent()) localMessage.textContent = accepted ? '留言已送出，請重新開啟文章查看。' : '送出失敗，文字與圖片已保留，請稍後再試。';
+        } finally { busy = false; input.readOnly = false; attachments.finish(); submit.disabled = attachments.processing; }
       });
       return { form, input };
     }
@@ -2500,7 +2664,8 @@ function appendForumForm(label, buttonText, length, handler) {
         const target = records.find(item => item.id === comment.parent_id);
         node.append(element('p', '回覆 ' + (target ? profiles.get(target.user_id)?.display_name || '匿名會員' : '先前留言'), 'discussion-reply-to'));
       }
-      node.append(element('p', comment.body, 'discussion-body'));
+      if (comment.body) node.append(element('p', comment.body, 'discussion-body'));
+      if (comment.image_paths?.length) appendArticleImages(node, comment.image_paths, isCurrent, 'comment-images', true);
       const controls = element('div', '', 'discussion-actions');
       let liking = false;
       const like = action('', async () => {
@@ -2585,7 +2750,7 @@ function appendForumForm(label, buttonText, length, handler) {
       more.disabled = true;
       try {
         const { data, error } = await supabaseClient.from('comments')
-          .select('id,user_id,body,created_at,parent_id').eq('post_id', post.id)
+          .select('id,user_id,body,created_at,parent_id,image_paths').eq('post_id', post.id)
           .order('created_at', { ascending: true }).order('id', { ascending: true }).range(offset, offset + 49);
         if (error) throw error;
         const ids = [...new Set(data.map(item => item.user_id).filter(id => !profiles.has(id)))];
@@ -2771,9 +2936,16 @@ if (isOwnProfile) {
   );
 }
     const posts = card(isOwnProfile ? '我的文章' : '公開文章');
-    if (mine.length) posts.append(...mine.map(post => action(post.title, () => openPost(post))));
-    else posts.append(element('p', isOwnProfile ? '你還沒有發表文章。' : '目前沒有公開文章。', 'small-note'));
+    posts.classList.add('profile-article-list');
+    if (mine.length) {
+      for (const post of mine) {
+        const article = renderPost(post);
+        article.id = 'profile-post-' + post.id;
+        posts.append(article);
+      }
+    } else posts.append(element('p', isOwnProfile ? '你還沒有發表文章。' : '目前沒有公開文章。', 'small-note'));
     page.append(posts);
+    loadPostThumbnails(mine, postLoadVersion, posts, () => posts.isConnected && activeNav === 'profileNav' && page.contains(posts));
     try {
 const { data, error } = await supabaseClient
   .from('profiles')
