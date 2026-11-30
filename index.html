@@ -1300,6 +1300,44 @@
 
     .writer-board-hint { margin: -10px 0 0; }
     .writer-board-hint[hidden] { display: none; }
+
+    /* Preview discussion is a subordinate inset beneath the article summary. */
+    #postList .article-meta { font-size: 12px; gap: 8px; }
+    #postList .article-board-icon { width: 24px; height: 24px; border-radius: 7px; }
+    #postList .article-preview-copy h2 { font-size: 20px; line-height: 1.5; margin: 10px 0 8px; }
+    #postList .article-title-link { font-weight: 800; }
+    #postList .article-preview-copy .article-excerpt { font-size: 14px; line-height: 1.65; }
+    #postList .article-preview-counts { margin-top: 14px; }
+    #postList .article-count { font-size: 13px; }
+    #postList .article-count .reaction-icon, #postList .article-count .discussion-icon { width: 24px; height: 24px; }
+    #postList .feed-comment-previews {
+      margin: 18px 0 0 12px;
+      padding: 10px 14px;
+      border: 0;
+      border-left: 2px solid #35445c;
+      border-radius: 0 8px 8px 0;
+      background: #111b2a80;
+    }
+    #postList .feed-comment-preview-head { margin-bottom: 4px; font-size: 11px; color: #8f9fb6; }
+    #postList .feed-comment-preview-head strong { font-weight: 600; letter-spacing: .4px; }
+    #postList .feed-comment-all { font-size: 11px; padding: 3px 0; color: #9cb9e4; }
+    #postList .feed-comment-preview-row, #postList .feed-comment-preview-row:last-child { padding: 8px 0; gap: 8px; border: 0; }
+    #postList .feed-comment-preview-row > .comment-profile-avatar,
+    #postList .feed-comment-preview-row > .comment-profile-avatar > .dm-avatar { width: 22px; height: 22px; flex: 0 0 22px; }
+    #postList .feed-comment-preview-copy { gap: 2px; }
+    #postList .feed-comment-preview-identity { gap: 6px; line-height: 1.4; }
+    #postList .feed-comment-preview-identity .comment-profile-name { font-size: 12px; font-weight: 600; color: #b7c3d6; }
+    #postList .feed-comment-preview-time { font-size: 10px; color: #8999b0; }
+    #postList .feed-comment-preview-body { font-size: 13px; font-weight: 400; line-height: 1.55; color: #a4b3ca; }
+    #postList .feed-comment-preview-likes { font-size: 11px; margin-top: 1px; color: #8999b0; }
+    #postList > .member-post.article-preview { padding-bottom: 24px; }
+    @media(max-width:650px) {
+      #postList .article-preview-copy h2 { font-size: 18px; }
+      #postList .article-preview-copy .article-excerpt { font-size: 13px; }
+      #postList .feed-comment-previews { margin-left: 6px; padding: 9px 10px; }
+      #postList .feed-comment-preview-identity { gap: 5px; }
+    }
+
 </style>
 </head>
 <body>
