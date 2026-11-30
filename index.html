@@ -1026,6 +1026,70 @@
       .profile-tab { padding: 12px; min-height: 50px; font-size: 14px; }
       .profile-friend-row { padding: 14px; flex-wrap: wrap; }
     }
+    .member-profile-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .member-profile-name { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+    .member-profile-name:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+    .member-profile-avatar { flex: 0 0 auto; border-radius: 50%; vertical-align: middle; }
+    .member-profile-avatar:hover { box-shadow: 0 0 0 2px var(--blue); }
+    .member-profile-link:focus-visible, .social-follow-button:focus-visible, .social-notice-open:focus-visible, .dm-conversation-open:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+    .article-board-link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+    .article-board-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .article-preview-counts { flex-wrap: wrap; gap: 12px 22px; }
+    .article-count[data-bookmark-id] { margin-left: auto; font-size: 13px; white-space: nowrap; }
+    [data-bookmark-id][aria-pressed="true"] { color: var(--blue); }
+    .social-follow-button { min-height: 36px; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+    .social-follow-button[aria-pressed="true"] { color: var(--accent-text); box-shadow: inset 0 0 0 1px #75a7f455; }
+    .article-byline .social-follow-button { margin-left: auto; }
+    .board-follow-header { display: flex; justify-content: space-between; gap: 14px; align-items: center; margin: 0 0 18px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .board-follow-header[hidden] { display: none; }
+    .board-follow-header h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+    .board-follow-tile { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-inset); }
+    .board-follow-tile .board-tile { width: 100%; border: 0; padding: 7px 2px; }
+    .board-follow-tile .social-follow-button { align-self: flex-end; }
+    .profile-overview-top > .member-profile-avatar .dm-avatar { width: 76px; height: 76px; flex-basis: 76px; font-size: 28px; border: 3px solid var(--surface-inset); }
+    .profile-overview > .social-follow-button { margin-top: 16px; }
+    .profile-level-identity { display: flex; align-items: center; gap: 10px; }
+    .profile-follow-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .profile-follow-row:last-child { border-bottom: 0; }
+    .profile-follow-board { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700; text-align: left; }
+    .profile-follow-board:hover { color: var(--blue); }
+    .profile-follow-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .profile-follow-identity > div { min-width: 0; }
+    .profile-follow-identity p { margin: 4px 0 0; }
+    .profile-tabs .profile-tab { padding-left: 13px; padding-right: 13px; font-size: 14px; }
+    .rank-badge { display: inline-block; width: 66px; height: 77px; flex: 0 0 66px; }
+    .rank-badge svg { display: block; width: 100%; height: 100%; }
+    .rank-badge-small { width: 34px; height: 40px; flex-basis: 34px; }
+    .profile-ranks { padding: 22px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .profile-ranks h2 { margin: 0 0 7px; font-size: 18px; }
+    .rank-current-summary { margin: 0 0 18px; color: var(--accent-text); font-size: 14px; line-height: 1.7; }
+    .profile-rank-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .profile-rank { display: flex; align-items: center; flex-direction: column; gap: 7px; padding: 13px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-inset); text-align: center; min-width: 0; }
+    .profile-rank > strong { font-size: 12px; line-height: 1.6; }
+    .profile-rank > small { font-size: 11px; color: var(--muted); }
+    .rank-threshold { font-size: 10px; color: var(--muted); }
+    .profile-rank.is-locked .rank-badge { filter: grayscale(.65); opacity: .38; }
+    .profile-rank.is-locked > strong { color: var(--muted); }
+    .profile-rank.is-current { border: 2px solid var(--blue); padding: 12px 5px; background: #20314b; box-shadow: 0 0 20px #75a7f418; }
+    .profile-rank.is-current > small { color: var(--accent-text); font-weight: 700; }
+    .profile-rank.is-unlocked { border-color: #75a7f444; }
+    .draw-person > .member-profile-avatar .dm-avatar { width: 86px; height: 86px; font-size: 32px; }
+    .draw-friend > .member-profile-avatar .dm-avatar { width: 52px; height: 52px; }
+    .dm-conversation { cursor: pointer; }
+    .dm-conversation-open { border: 0; padding: 7px 0 7px 10px; background: transparent; color: var(--blue); font-size: 12px; flex: 0 0 auto; }
+    .dm-chat-identity h2 > .member-profile-name { font: inherit; }
+    .social-notice-open { display: grid; gap: 5px; width: 100%; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .social-notice-avatar > .member-profile-avatar .dm-avatar { width: 48px; height: 48px; }
+    .social-notice-sentence > .member-profile-name { display: inline; }
+    @media (max-width: 1200px) { .profile-rank-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 650px) {
+      .profile-ranks { padding: 18px; }
+      .profile-rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .profile-overview-top > .member-profile-avatar .dm-avatar { width: 60px; height: 60px; font-size: 24px; }
+      .profile-follow-row { flex-wrap: wrap; }
+      .board-follow-header { padding: 14px; }
+      .dm-conversation-open { font-size: 11px; padding-left: 4px; }
+    }
   </style>
 </head>
 <body>
@@ -1367,8 +1431,9 @@
   }
 
   function updateFeedTitle() {
-    document.getElementById('feedTitle').textContent = selectedFeed === '追蹤' ? '追蹤中的文章'
+    document.getElementById('feedTitle').textContent = selectedFeed === '追蹤' ? '我追蹤的看板與會員動態'
       : selectedCategory !== '全部' ? boardLabel(selectedCategory) : selectedFeed === '全部' ? '全部文章' : '最新討論';
+    refreshBoardFollowHeader();
   }
 
   async function loadBoardLabels() {
@@ -1388,6 +1453,163 @@
   let membershipUserId;
   let membershipRequest;
   let editingPost = null;
+  let followedBoards = new Set();
+  let followedUsers = new Set();
+  let socialFollowEpoch = 0;
+  let socialReadVersion = 0;
+  const socialFollowBusy = new Set();
+
+  function openMemberProfile(userId) {
+    if (!userId) return;
+    if (forumDialog.open) forumDialog.close();
+    if (authDialog.open) authDialog.close();
+    return openProfilePage(userId);
+  }
+
+  function memberProfileLink(userId, name, avatarUrl = null, avatar = false, small = false) {
+    const label = name || '會員';
+    if (!userId) return avatar ? dmAvatar(label, avatarUrl, small) : element('span', label);
+    const button = action(avatar ? '' : label, () => openMemberProfile(userId));
+    button.className = avatar ? 'member-profile-link member-profile-avatar' : 'member-profile-link member-profile-name';
+    button.setAttribute('aria-label', '查看 ' + label + ' 的個人主頁');
+    if (avatar) button.append(dmAvatar(label, avatarUrl, small));
+    return button;
+  }
+
+  function syncSocialFollows() {
+    document.querySelectorAll('[data-follow-type]').forEach(button => {
+      const type = button.dataset.followType;
+      const key = button.dataset.followKey;
+      const selected = (type === 'board' ? followedBoards : followedUsers).has(key);
+      button.textContent = selected ? '已追蹤' : type === 'board' ? '＋ 追蹤看板' : '＋ 追蹤會員';
+      button.setAttribute('aria-pressed', String(selected));
+      button.disabled = socialFollowBusy.has(currentUser?.id + ':' + type + ':' + key);
+    });
+    document.querySelectorAll('.article-preview').forEach(article => {
+      article.dataset.followed = String(followedBoards.has(article.dataset.category) || followedUsers.has(article.dataset.authorId));
+    });
+    filterPosts();
+  }
+
+  async function loadSocialFollows() {
+    const owner = currentUser?.id;
+    const epoch = socialFollowEpoch;
+    const ticket = ++socialReadVersion;
+    if (!owner || accessLevel < 1) return;
+    async function readAll(table, column) {
+      const values = [];
+      for (let offset = 0; ; offset += 1000) {
+        const { data, error } = await supabaseClient.from(table).select(column)
+          .eq('user_id', owner).order(column).range(offset, offset + 999);
+        if (error) throw error;
+        if (owner !== currentUser?.id || epoch !== socialFollowEpoch || ticket !== socialReadVersion) return null;
+        values.push(...data.map(row => row[column]));
+        if (data.length < 1000) return values;
+      }
+    }
+    const [boards, users] = await Promise.all([readAll('forum_board_follows', 'board_key'), readAll('forum_user_follows', 'target_user_id')]);
+    if (!boards || !users || currentUser?.id !== owner || epoch !== socialFollowEpoch || ticket !== socialReadVersion) return;
+    followedBoards = new Set(boards);
+    followedUsers = new Set(users);
+    syncSocialFollows();
+  }
+
+  function socialFollowButton(type, key, onChanged = null) {
+    const selected = () => (type === 'board' ? followedBoards : followedUsers).has(key);
+    const button = action(selected() ? '已追蹤' : type === 'board' ? '＋ 追蹤看板' : '＋ 追蹤會員', async () => {
+      if (!requireMember() || (type === 'user' && currentUser.id === key)) return;
+      const owner = currentUser.id, epoch = socialFollowEpoch;
+      const lock = owner + ':' + type + ':' + key;
+      if (socialFollowBusy.has(lock)) return;
+      socialFollowBusy.add(lock);
+      socialReadVersion++;
+      const wasSelected = selected();
+      syncSocialFollows();
+      try {
+        const table = type === 'board' ? 'forum_board_follows' : 'forum_user_follows';
+        const column = type === 'board' ? 'board_key' : 'target_user_id';
+        const query = supabaseClient.from(table);
+        const { error } = wasSelected
+          ? await query.delete().eq('user_id', owner).eq(column, key)
+          : await query.insert({ user_id: owner, [column]: key });
+        if (error && (wasSelected || error.code !== '23505')) throw error;
+        if (owner !== currentUser?.id || epoch !== socialFollowEpoch) return;
+        socialReadVersion++;
+        const set = type === 'board' ? followedBoards : followedUsers;
+        if (wasSelected) set.delete(key); else set.add(key);
+        syncSocialFollows();
+        if (onChanged) await onChanged();
+      } finally {
+        socialFollowBusy.delete(lock);
+        if (owner === currentUser?.id && epoch === socialFollowEpoch) syncSocialFollows();
+      }
+    });
+    button.classList.add('social-follow-button');
+    button.dataset.followType = type;
+    button.dataset.followKey = key;
+    button.setAttribute('aria-pressed', String(selected()));
+    return button;
+  }
+
+  // The legacy action key "follow" now represents a private saved article.
+  function bookmarkButton(post) {
+    const button = action('', async () => {
+      await changeAction(post.id, 'follow', button, null);
+      document.querySelectorAll('[data-bookmark-id]').forEach(node => {
+        const saved = memberActions.has(node.dataset.bookmarkId + ':follow');
+        node.textContent = saved ? '▣ 已收藏' : '▢ 收藏';
+        node.setAttribute('aria-pressed', String(saved));
+      });
+    });
+    button.dataset.bookmarkId = post.id;
+    const saved = memberActions.has(post.id + ':follow');
+    button.textContent = saved ? '▣ 已收藏' : '▢ 收藏';
+    button.setAttribute('aria-pressed', String(saved));
+    button.setAttribute('aria-label', '收藏文章：' + post.title);
+    return button;
+  }
+
+  const rankBadgeColors = ['#93b9a4','#83bed2','#8dabe0','#e6b375','#d3a3b5','#acb1cd','#8ac8c2','#b4a0df','#e2ba7a','#edcc82'];
+  const rankBadgeMotifs = [
+    '<path d="M36 33V21M36 26C25 27 23 18 23 18C34 16 36 21 36 26ZM36 23C38 14 48 14 48 14C49 22 43 26 36 25" fill="currentColor"/>',
+    '<path d="M19 29A18 18 0 0 1 53 29M36 6V11M15 13L19 17M57 13L53 17M9 29H15M57 29H63" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    '<path d="M10 28Q23 24 36 32Q49 24 62 28V57Q49 54 36 62Q23 54 10 57Z" fill="#20314b" stroke="currentColor" stroke-width="2.5"/><path d="M36 32V62M16 35L23 36M49 36L56 35" stroke="currentColor" stroke-width="2"/>',
+    '<path d="M20 14L10 37H23L17 61L36 32H25L34 14ZM49 18L43 32H52L46 50L63 28H54L60 18Z" fill="currentColor" opacity=".9"/>',
+    '<circle cx="18" cy="29" r="6" fill="currentColor"/><circle cx="54" cy="29" r="6" fill="currentColor"/><path d="M9 47Q9 36 18 36Q25 36 27 42M45 42Q47 36 54 36Q63 36 63 47" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+    '<path d="M36 13L59 22V39Q57 57 36 67Q15 57 13 39V22Z" fill="#273449" stroke="currentColor" stroke-width="3"/><path d="M20 52L28 60M52 52L44 60" stroke="currentColor" stroke-width="3"/>',
+    '<g fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="36" cy="39" rx="29" ry="12"/><ellipse cx="36" cy="39" rx="29" ry="12" transform="rotate(60 36 39)"/><ellipse cx="36" cy="39" rx="29" ry="12" transform="rotate(120 36 39)"/></g><circle cx="60" cy="25" r="4" fill="currentColor"/>',
+    '<path d="M17 19H55L65 35L36 66L7 35Z" fill="#43395b" stroke="currentColor" stroke-width="2.5"/><path d="M17 19L25 35L36 66L47 35L55 19M7 35H65M25 35L36 19L47 35" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    '<path d="M8 37C8 25 20 21 27 26M8 43H23M49 26C61 24 67 35 61 41H49M12 53H25M47 55H62" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M36 8L39 15L47 16L41 21L42 29L36 25L30 29L31 21L25 16L33 15Z" fill="currentColor"/>',
+    '<path d="M23 23L18 12L30 17L36 6L42 17L54 12L49 23Z" fill="currentColor"/><path d="M16 29C5 40 11 57 27 63M56 29C67 40 61 57 45 63" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 37L5 32L7 43L14 45M12 50L6 47L12 57L20 57M60 37L67 32L65 43L58 45M60 50L66 47L60 57L52 57" fill="currentColor"/>'
+  ];
+
+  function rankBadge(level, small = false) {
+    const index = Math.min(10, Math.max(1, Number(level) || 1)) - 1;
+    const badge = element('span', '', 'rank-badge' + (small ? ' rank-badge-small' : ''));
+    badge.style.color = rankBadgeColors[index];
+    badge.setAttribute('role', 'img');
+    badge.setAttribute('aria-label', 'Lv.' + (index + 1) + ' ' + profileLevelTitles[index] + '徽章');
+    const tooth = '<path d="M36 32C30 27 23 31 23 38C23 45 26 48 27 55C28 61 31 63 33 55L36 48L39 55C41 63 44 61 45 55C46 48 49 45 49 38C49 31 42 27 36 32Z" fill="#fff7e7" stroke="currentColor" stroke-width="2"/><path d="M29 36Q28 38 29 41" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>';
+    badge.innerHTML = '<svg viewBox="0 0 72 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M36 2L67 14V45Q66 67 36 81Q6 67 5 45V14Z" fill="#182131" stroke="currentColor" stroke-width="2"/><path d="M36 7L62 18V45Q61 63 36 75Q11 63 10 45V18Z" fill="currentColor" opacity=".09"/>' + rankBadgeMotifs[index] + tooth + '<rect x="24" y="64" width="24" height="12" rx="6" fill="#111b2a"/><text x="36" y="73" text-anchor="middle" fill="currentColor" font-family="sans-serif" font-size="9" font-weight="700">' + (index + 1) + '</text></svg>';
+    return badge;
+  }
+
+  function profileRankGallery(data) {
+    const current = Math.min(10, Math.max(1, Number(data?.level) || 1));
+    const section = element('section', '', 'profile-ranks');
+    section.append(element('h2', '會員等級徽章'), element('p', '目前達到 Lv.' + current + '｜' + profileLevelTitles[current - 1], 'rank-current-summary'));
+    const grid = element('div', '', 'profile-rank-grid');
+    profileLevelTitles.forEach((title, index) => {
+      const level = index + 1;
+      const tile = element('article', '', 'profile-rank' + (level === current ? ' is-current' : level < current ? ' is-unlocked' : ' is-locked'));
+      if (level === current) tile.setAttribute('aria-current', 'step');
+      tile.append(rankBadge(level), element('strong', 'Lv.' + level + '｜' + title), element('small', level === current ? '目前等級' : level < current ? '已達成' : '待解鎖'), element('span', profileLevelThresholds[index] + ' EXP', 'rank-threshold'));
+      grid.append(tile);
+    });
+    section.append(grid);
+    return section;
+  }
+
 let memberActions = new Set();
 let memberCommentActions = new Set();
   function element(tag, text, className) {
@@ -1440,7 +1662,7 @@ let memberCommentActions = new Set();
     showForum('會員權限');
     for (const text of [
       '訪客可瀏覽、搜尋公開文章。',
-      'Email 驗證後可在一般看板發文、留言、按讚、追蹤和檢舉。',
+      'Email 驗證後可在一般看板發文、留言、按讚、收藏、追蹤看板與會員及檢舉。',
       '進階會員由站方人工審核，可在' + [...restrictedBoards].map(boardLabel).join('、') + '看板發文。',
       '版主可處理檢舉和下架文章。',
       '管理員可設定會員等級、指派版主、刪除文章及新增、修改、刪除探索看板。'
@@ -1487,6 +1709,11 @@ function refreshMembership(userId) {
     document.getElementById('noticeBadge').hidden = true;
     document.getElementById('noticeBtn').removeAttribute('aria-label');
     memberActions = new Set();
+    socialFollowEpoch++;
+    socialReadVersion++;
+    followedBoards = new Set();
+    followedUsers = new Set();
+    syncSocialFollows();
     updateMembership();
 
     if (!userId && selectedFeed === '追蹤') {
@@ -1531,6 +1758,7 @@ function refreshMembership(userId) {
           }
         }
 
+        await loadSocialFollows();
         await loadMemberPosts();
 
         if (activeNav === 'profileNav') openProfilePage();
@@ -1937,17 +2165,20 @@ function refreshMembership(userId) {
 
   async function changeAction(postId, kind, button, article) {
     if (!requireMember()) return;
+    const owner = currentUser.id;
+    const epoch = socialFollowEpoch;
     const key = postId + ':' + kind;
     const selected = memberActions.has(key);
     const query = supabaseClient.from('forum_post_actions');
     const { error } = selected
-      ? await query.delete().eq('post_id', postId).eq('kind', kind)
-      : await query.insert({ post_id: postId, kind });
+      ? await query.delete().eq('post_id', postId).eq('kind', kind).eq('user_id', owner)
+      : await query.insert({ post_id: postId, kind, user_id: owner });
     if (error && (selected || error.code !== '23505')) throw error;
+    if (owner !== currentUser?.id || epoch !== socialFollowEpoch) return;
     if (selected) memberActions.delete(key);
     else memberActions.add(key);
     button.setAttribute('aria-pressed', String(!selected));
-    if (kind === 'follow') article.dataset.followed = String(!selected);
+    // Saved articles do not affect the board/account following feed.
     filterPosts();
   }
 
@@ -1976,7 +2207,9 @@ function refreshMembership(userId) {
     time.title = new Date(post.created_at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
     const badge = element('span', [...boardLabel(post.board)][0], 'article-board-icon');
     badge.setAttribute('aria-hidden', 'true');
-    row.append(badge, element('span', boardLabel(post.board), 'article-category'), element('span', '・'), time);
+    const category = action(boardLabel(post.board), () => { if (forumDialog.open) forumDialog.close(); openBoard(post.board); });
+    category.className = 'article-category article-board-link';
+    row.append(badge, category, element('span', '・'), time);
     return row;
   }
 
@@ -2036,7 +2269,9 @@ function refreshMembership(userId) {
     comments.className = 'article-count';
     comments.append(discussionIcon(), element('span', String(stats.comments)));
     comments.setAttribute('aria-label', stats.comments + ' 則留言，查看討論');
-    row.append(likes, comments);
+    const saved = bookmarkButton(post);
+    saved.classList.add('article-count');
+    row.append(likes, comments, saved);
     return row;
   }
 
@@ -2248,7 +2483,8 @@ function refreshMembership(userId) {
     article.dataset.searchBody = post.body || '';
     article.dataset.category = post.board;
     article.dataset.title = post.title;
-    article.dataset.followed = String(memberActions.has(post.id + ':follow'));
+    article.dataset.authorId = post.user_id;
+    article.dataset.followed = String(followedBoards.has(post.board) || followedUsers.has(post.user_id));
     const title = element('h2');
     const link = action(post.title, () => openPost(post));
     link.className = 'article-title-link';
@@ -2712,6 +2948,18 @@ function appendForumForm(label, buttonText, length, handler) {
     showFeed(key, 'boardsNav');
   }
 
+  function refreshBoardFollowHeader() {
+    let header = document.getElementById('boardFollowHeader');
+    if (!header) {
+      header = element('section', '', 'board-follow-header');
+      header.id = 'boardFollowHeader';
+      homeView.querySelector('.hero').after(header);
+    }
+    header.hidden = selectedCategory === '全部';
+    if (header.hidden) return;
+    header.replaceChildren(element('h2', boardLabel(selectedCategory)), socialFollowButton('board', selectedCategory));
+  }
+
   function boardOptions(keys) {
     const list = element('div', '', 'board-card-grid');
     const counts = new Map();
@@ -2725,7 +2973,9 @@ function appendForumForm(label, buttonText, length, handler) {
       const copy = element('span', '', 'board-tile-copy');
       copy.append(element('strong', label), element('small', (counts.get(key) ?? 0) + ' 篇文章'));
       tile.append(icon, copy);
-      list.append(tile);
+      const item = element('div', '', 'board-follow-tile');
+      item.append(tile, socialFollowButton('board', key));
+      list.append(item);
     }
     if (!keys.length) list.append(element('p', '目前沒有看板。', 'small-note'));
     return list;
@@ -2765,11 +3015,9 @@ function appendForumForm(label, buttonText, length, handler) {
       if (!isCurrent()) return;
       const article = element('article', '', 'article-detail');
       const byline = element('div', '', 'article-byline');
-      byline.append(dmAvatar(profile?.display_name, profile?.avatar_url, true),
-        action(profile?.display_name || '匿名會員', () => {
-          forumDialog.close();
-          openProfilePage(post.user_id);
-        }));
+      byline.append(memberProfileLink(post.user_id, profile?.display_name, profile?.avatar_url, true, true),
+        memberProfileLink(post.user_id, profile?.display_name), socialFollowButton('user', post.user_id));
+      if (post.user_id === currentUser?.id) byline.lastChild.remove();
       article.append(articleMeta(post), element('h1', post.title), byline,
         linkedContent(post.body, 'article-content'));
       appendContentPreviews(article, post.body);
@@ -2824,13 +3072,7 @@ function appendForumForm(label, buttonText, length, handler) {
       }
       renderReactions();
       const tools = element('div', '', 'article-tools');
-      const follow = action('追蹤文章', async () => {
-        await changeAction(post.id, 'follow', follow, document.getElementById('post-' + post.id) || article);
-        follow.textContent = memberActions.has(post.id + ':follow') ? '已追蹤文章' : '追蹤文章';
-      });
-      follow.textContent = memberActions.has(post.id + ':follow') ? '已追蹤文章' : '追蹤文章';
-      follow.setAttribute('aria-pressed', String(memberActions.has(post.id + ':follow')));
-      tools.append(follow);
+      tools.append(bookmarkButton(post));
       if (accessLevel >= 1) tools.append(action('檢舉', () => showReport(post)));
       if (accessLevel >= 1 && post.user_id === currentUser?.id && (accessLevel >= 2 || !restrictedBoards.has(post.board))) {
         tools.append(action('編輯文章', () => { forumDialog.close(); openWriterForMember(post); }));
@@ -3019,7 +3261,7 @@ function appendForumForm(label, buttonText, length, handler) {
     function commentComposer(parent = null) {
       const form = element('form', '', 'dialog-form discussion-compose');
       const replyName = parent ? profiles.get(parent.user_id)?.display_name || '匿名會員' : '';
-      const label = element('label', parent ? '回覆 ' + replyName : '留下你的想法');
+      const label = element('label', parent ? '回覆留言' : '留下你的想法');
       const input = element('textarea');
       input.rows = 2;
       input.maxLength = 5000;
@@ -3111,7 +3353,9 @@ function appendForumForm(label, buttonText, length, handler) {
       node.append(author);
       if (comment.parent_id) {
         const target = records.find(item => item.id === comment.parent_id);
-        node.append(element('p', '回覆 ' + (target ? profiles.get(target.user_id)?.display_name || '匿名會員' : '先前留言'), 'discussion-reply-to'));
+        const replyTo = element('p', '回覆 ', 'discussion-reply-to');
+        replyTo.append(target ? memberProfileLink(target.user_id, profiles.get(target.user_id)?.display_name) : element('span', '先前留言'));
+        node.append(replyTo);
       }
       if (comment.body) {
         node.append(linkedContent(comment.body, 'discussion-body'));
@@ -3370,7 +3614,9 @@ function appendForumForm(label, buttonText, length, handler) {
     const current = profileLevelThresholds[level - 1];
     const box = element('div', '', 'profile-level-summary');
     const line = element('div', '', 'profile-level-line');
-    line.append(element('strong', 'Lv.' + level + ' ' + profileLevelTitles[level - 1]), element('span', exp + ' EXP', 'small-note'));
+    const identity = element('div', '', 'profile-level-identity');
+    identity.append(rankBadge(level, true), element('strong', 'Lv.' + level + ' ' + profileLevelTitles[level - 1]));
+    line.append(identity, element('span', exp + ' EXP', 'small-note'));
     box.append(line);
     const progress = element('progress', '', 'profile-progress');
     progress.max = next ? next - current : 1;
@@ -3401,11 +3647,14 @@ function appendForumForm(label, buttonText, length, handler) {
     overview.classList.add('profile-overview');
     page.append(overview);
     if (!userId) {
-      memberPrompt(overview, '登入後查看我的文章、追蹤文章、卡友與成就。');
+      memberPrompt(overview, '登入後查看我的文章、追蹤、收藏、卡友與成就。');
       return;
     }
     const isCurrent = () => version === profilePageVersion && activeNav === 'profileNav'
       && currentUser?.id === viewerId && page.contains(overview);
+    const ranks = element('div', '', 'profile-ranks-slot');
+    ranks.hidden = true;
+    page.append(ranks);
     overview.append(element('p', '正在載入個人資料…', 'small-note'));
     const summaryPromise = (async () => {
       try {
@@ -3417,13 +3666,18 @@ function appendForumForm(label, buttonText, length, handler) {
         overview.replaceChildren();
         const top = element('div', '', 'profile-overview-top');
         const identity = element('div', '', 'profile-overview-identity');
-        const name = element('h2', data.display_name || '會員');
-        identity.append(name);
+        const name = memberProfileLink(userId, data.display_name);
+        const heading = element('h2');
+        heading.append(name);
+        identity.append(heading);
         const info = [data.occupation, data.city].filter(Boolean).join('・');
         if (info) identity.append(element('p', info, 'small-note'));
         if (data.bio) identity.append(element('p', data.bio, 'profile-bio'));
-        top.append(dmAvatar(data.display_name, data.avatar_url), identity);
+        top.append(memberProfileLink(userId, data.display_name, data.avatar_url, true), identity);
         overview.append(top, profileLevelSummary(data));
+        ranks.replaceChildren(profileRankGallery(data));
+        ranks.hidden = false;
+        if (!own) overview.append(socialFollowButton('user', userId));
         if (own) {
           const controls = element('div', '', 'profile-account-actions');
           if (accessLevel >= 1) controls.append(action('編輯基本資料', () => editProfile(userId, name, data)));
@@ -3437,7 +3691,7 @@ function appendForumForm(label, buttonText, length, handler) {
       }
     })();
 
-    const definitions = own ? [['mine','我的文章'],['following','我追蹤的文章'],['friends','我的卡友'],['achievements','我的成就']] : [['mine','公開文章']];
+    const definitions = own ? [['mine','我的文章'],['following','我的追蹤'],['bookmarks','我收藏的文章'],['friends','我的卡友'],['achievements','我的成就']] : [['mine','公開文章']];
     const tabs = element('div', '', 'profile-tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', own ? '我的個人內容' : '個人公開內容');
@@ -3489,7 +3743,7 @@ function appendForumForm(label, buttonText, length, handler) {
           offset += 30;
           more.hidden = rows.length <= 30;
           loading.textContent = '';
-          if (!seen.size) list.append(element('p', own ? kind === 'following' ? '你還沒有追蹤文章。點進文章選擇「追蹤」，之後就能在這裡找到。' : '你還沒有發表文章，來分享第一個想法吧。' : '目前沒有公開文章。', 'profile-empty'));
+          if (!seen.size) list.append(element('p', own ? kind === 'bookmarks' ? '你還沒有收藏文章。點選文章的「收藏」，之後就能在這裡找到。' : '你還沒有發表文章，來分享第一個想法吧。' : '目前沒有公開文章。', 'profile-empty'));
         } catch {
           if (fresh()) {
             loading.textContent = '文章暫時無法載入，請再試一次。';
@@ -3502,6 +3756,45 @@ function appendForumForm(label, buttonText, length, handler) {
         }
       }
       await loadNext();
+    }
+
+    async function followingList(fresh) {
+      panel.replaceChildren(element('p', '正在載入追蹤名單…', 'small-note'));
+      await loadSocialFollows();
+      if (!fresh()) return;
+      const userIds = [...followedUsers];
+      const profiles = [];
+      for (let offset = 0; offset < userIds.length; offset += 100) {
+        const { data, error } = await supabaseClient.from('profiles').select('id,display_name,avatar_url,occupation,city')
+          .in('id', userIds.slice(offset, offset + 100));
+        if (error) throw error;
+        if (!fresh()) return;
+        profiles.push(...data);
+      }
+      const boardsBox = card('追蹤的看板（' + followedBoards.size + '）');
+      const usersBox = card('追蹤的會員（' + profiles.length + '）');
+      const refresh = () => fresh() ? selectTab('following') : undefined;
+      if (!followedBoards.size) boardsBox.append(element('p', '還沒有追蹤看板，到看板頁選擇喜歡的話題吧。', 'small-note'));
+      for (const key of followedBoards) {
+        const row = element('div', '', 'profile-follow-row');
+        const open = action(boardLabel(key), () => openBoard(key));
+        open.className = 'profile-follow-board';
+        row.append(open, socialFollowButton('board', key, refresh));
+        boardsBox.append(row);
+      }
+      if (!profiles.length) usersBox.append(element('p', '還沒有追蹤會員，到對方主頁按「追蹤會員」即可加入。', 'small-note'));
+      profiles.sort((a, b) => (a.display_name || '').localeCompare(b.display_name || '', 'zh-Hant'));
+      for (const profile of profiles) {
+        const row = element('div', '', 'profile-follow-row');
+        const identity = element('div', '', 'profile-follow-identity');
+        const copy = element('div');
+        copy.append(memberProfileLink(profile.id, profile.display_name), element('p', [profile.occupation, profile.city].filter(Boolean).join('・'), 'small-note'));
+        identity.append(memberProfileLink(profile.id, profile.display_name, profile.avatar_url, true), copy);
+        row.append(identity, socialFollowButton('user', profile.id, refresh));
+        usersBox.append(row);
+      }
+      const note = element('p', '首頁「追蹤」會顯示這些看板及會員的文章。收藏文章請到「我收藏的文章」。', 'small-note');
+      panel.replaceChildren(note, boardsBox, usersBox);
     }
 
     async function friendList(fresh) {
@@ -3518,9 +3811,9 @@ function appendForumForm(label, buttonText, length, handler) {
       const list = element('div', '', 'profile-friend-list');
       for (const friend of friends) {
         const row = element('article', '', 'profile-friend-row');
-        const identity = action('', () => openMessagesPage(friend.pair_id));
+        const identity = action('', () => openMemberProfile(friend.user_id));
         identity.className = 'profile-friend-identity';
-        identity.setAttribute('aria-label', '與 ' + (friend.name || '卡友') + ' 聊天');
+        identity.setAttribute('aria-label', '查看 ' + (friend.name || '卡友') + ' 的個人主頁');
         const copy = element('span', '', 'profile-friend-copy');
         copy.append(element('strong', friend.name || '卡友'), element('small', friend.matched_at ? '成為卡友・' + new Date(friend.matched_at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' }) : '已成為卡友'));
         identity.append(dmAvatar(friend.name, friend.avatar_url), copy);
@@ -3558,7 +3851,7 @@ function appendForumForm(label, buttonText, length, handler) {
         tile.append(progress, element('small', Math.min(item.target, item.value) + ' / ' + item.target));
         grid.append(tile);
       }
-      panel.replaceChildren(summary, profileLevelSummary(profile), grid);
+      panel.replaceChildren(summary, grid);
     }
 
     async function selectTab(key) {
@@ -3573,12 +3866,13 @@ function appendForumForm(label, buttonText, length, handler) {
       panel.setAttribute('aria-busy', 'true');
       panel.replaceChildren();
       if (own && key !== 'mine' && accessLevel < 1) {
-        memberPrompt(panel, '完成 Email 驗證後，即可查看追蹤文章、卡友與成就。');
+        memberPrompt(panel, '完成 Email 驗證後，即可使用追蹤、收藏、卡友與成就。');
         panel.setAttribute('aria-busy', 'false');
         return;
       }
       try {
-        if (key === 'mine' || key === 'following') await articleList(key, fresh);
+        if (key === 'mine' || key === 'bookmarks') await articleList(key, fresh);
+        else if (key === 'following') await followingList(fresh);
         else {
           panel.append(element('p', '正在載入…', 'small-note'));
           if (key === 'friends') await friendList(fresh);
@@ -4017,20 +4311,13 @@ function editProfile(userId, name, profileData) {
 
   function renderPerson(person) {
     const section = element('div', '', 'draw-person');
-    if (/^https?:\/\//i.test(person.avatar_url || '')) {
-      const image = element('img', '');
-      image.src = person.avatar_url;
-      image.alt = person.display_name + '的頭像';
-      image.loading = 'lazy';
-      image.referrerPolicy = 'no-referrer';
-      section.append(image);
-    }
-    section.append(element('h3', person.display_name || '會員'),
+    const heading = element('h3');
+    heading.append(memberProfileLink(person.id, person.display_name));
+    section.append(memberProfileLink(person.id, person.display_name, person.avatar_url, true), heading,
       element('p', [person.occupation, person.city].filter(Boolean).join('・'), 'small-note'),
       element('p', person.bio || '', 'draw-bio'));
     return section;
   }
-
 
   const revealedDrawCards = new Set();
 
@@ -4197,7 +4484,8 @@ function editProfile(userId, name, profileData) {
     const section = element('section', '', 'draw-friend');
     const person = pair.person;
     const copy = element('div', '', 'draw-friend-copy');
-    const name = element('h3', person.display_name || '會員', 'draw-friend-name');
+    const name = element('h3', '', 'draw-friend-name');
+    name.append(memberProfileLink(person.id, person.display_name));
     const info = element('p', [person.occupation, person.city].filter(Boolean).join('・'), 'draw-friend-info');
     copy.append(name, info);
     if (person.bio?.trim()) {
@@ -4214,7 +4502,7 @@ function editProfile(userId, name, profileData) {
         if (confirm('封鎖後會解除卡友及邀請，雙方不再互相配對。')) return performCardAction('block', pair.id);
       }));
     copy.append(controls);
-    section.append(dmAvatar(person.display_name, person.avatar_url), copy);
+    section.append(memberProfileLink(person.id, person.display_name, person.avatar_url, true), copy);
     return section;
   }
 
@@ -4273,7 +4561,7 @@ function editProfile(userId, name, profileData) {
       page.append(preview);
       try {
         const { data: profile, error } = await supabaseClient.from('profiles')
-          .select('display_name,avatar_url,occupation,city,bio').eq('id', userId).maybeSingle();
+          .select('id,display_name,avatar_url,occupation,city,bio').eq('id', userId).maybeSingle();
         if (version !== cardPageVersion || activeNav !== 'cardsNav' || currentUser?.id !== userId) return;
         if (error || !profile) throw error ?? Error('Profile missing');
         preview.append(renderPerson(profile));
@@ -4304,7 +4592,7 @@ function editProfile(userId, name, profileData) {
     if (!data.blocks.length) blocks.append(element('p', '目前沒有封鎖紀錄。', 'small-note'));
     for (const blocked of data.blocks) {
       const row = element('div', '', 'nav-history-row');
-      row.append(element('span', blocked.display_name), action('解除封鎖', () => performCardAction('unblock', blocked.id)));
+      row.append(memberProfileLink(blocked.user_id, blocked.display_name), action('解除封鎖', () => performCardAction('unblock', blocked.id)));
       blocks.append(row);
     }
     if (data.blocks.length) blocks.append(element('p', '解除封鎖後，原有邀請與卡友關係仍維持結束。', 'small-note'));
@@ -4415,11 +4703,13 @@ function editProfile(userId, name, profileData) {
               action('前往抽卡', openCardsPage));
           }
           for (const item of data.conversations) {
-            const button = action('', () => openMessagesPage(item.pair_id));
-            button.className = 'dm-conversation';
+            const button = element('div', '', 'dm-conversation');
+            const openChat = action('開啟對話 ›', () => openMessagesPage(item.pair_id));
+            openChat.className = 'dm-conversation-open';
+            button.addEventListener('click', event => { if (!event.target.closest('button, a')) openChat.click(); });
             const copy = element('span', '', 'dm-conversation-copy');
             const header = element('span', '', 'dm-conversation-head');
-            header.append(element('strong', item.name || '卡友'),
+            header.append(memberProfileLink(item.user_id, item.name),
               element('time', dmWhen(item.last_at || item.matched_at), 'dm-list-time'));
             const preview = element('span', '', 'dm-conversation-preview');
             preview.append(element('span', item.last_body || '你們已成為卡友，來打個招呼吧。', 'dm-preview'));
@@ -4430,7 +4720,7 @@ function editProfile(userId, name, profileData) {
             }
             copy.append(header, preview);
             if (!item.active) copy.append(element('small', '已停止聊天', 'small-note'));
-            button.append(dmAvatar(item.name, item.avatar_url), copy);
+            button.append(memberProfileLink(item.user_id, item.name, item.avatar_url, true), copy, openChat);
             inbox.append(button);
           }
           status.textContent = '';
@@ -4487,6 +4777,7 @@ function editProfile(userId, name, profileData) {
     let peerIdentity = '';
     let peerName = '卡友';
     let peerAvatarUrl = null;
+    let peerUserId = null;
 
     async function markRead() {
       if (!isCurrent() || document.hidden || list.scrollHeight-list.scrollTop-list.clientHeight > 32 || !cache.size) return;
@@ -4510,13 +4801,14 @@ function editProfile(userId, name, profileData) {
       try {
         const data = await dmCall('history', { pair_id: pairId, before_seq: loadOlder ? oldest : null });
         if (!isCurrent()) return;
-        title.textContent = data.name || '卡友';
+        title.replaceChildren(memberProfileLink(data.user_id, data.name));
+        peerUserId = data.user_id;
         peerName = data.name || '卡友';
         peerAvatarUrl = data.avatar_url;
-        const identityKey = JSON.stringify([peerName, peerAvatarUrl]);
+        const identityKey = JSON.stringify([peerUserId, peerName, peerAvatarUrl]);
         const identityChanged = identityKey !== peerIdentity;
         if (identityChanged) {
-          peerAvatar.replaceChildren(dmAvatar(peerName, peerAvatarUrl));
+          peerAvatar.replaceChildren(memberProfileLink(peerUserId, peerName, peerAvatarUrl, true));
           list.setAttribute('aria-label', '與' + peerName + '的對話');
           peerIdentity = identityKey;
         }
@@ -4545,8 +4837,10 @@ function editProfile(userId, name, profileData) {
             const row = element('div', '', message.mine ? 'dm-message dm-mine' : 'dm-message');
             const content = element('div', '', 'dm-message-content');
             if (!message.mine) {
-              row.append(dmAvatar(peerName, peerAvatarUrl, true));
-              content.append(element('span', peerName, 'dm-sender-name'));
+              row.append(memberProfileLink(peerUserId, peerName, peerAvatarUrl, true, true));
+              const sender = memberProfileLink(peerUserId, peerName);
+              sender.classList.add('dm-sender-name');
+              content.append(sender);
             }
             const time = element('time', dmClock(message.created_at), 'dm-message-time');
             time.dateTime = message.created_at;
@@ -4647,7 +4941,7 @@ function editProfile(userId, name, profileData) {
     const comment = comments.get(notice.comment_id);
     const parent = comment?.parent_id ? parents.get(comment.parent_id) : null;
     if (parent?.user_id === userId) return '回覆了你的留言';
-    return notice.posts?.user_id === userId ? '在你的文章留言' : '在你追蹤的文章留言';
+    return notice.posts?.user_id === userId ? '在你的文章留言' : '在你參與過的文章留言';
   }
 
   async function openNotificationsPage() {
@@ -4732,7 +5026,7 @@ function editProfile(userId, name, profileData) {
         const actor = actors.get(notice.actor_user_id);
         const name = actor?.display_name || '匿名會員';
         const message = socialNoticeMessage(notice, userId, comments, parents);
-        const row = action('', async () => {
+        const openNotice = async () => {
           if (!isCurrent()) return;
           if (!notice.is_read) {
             const { error } = await supabaseClient.from('forum_notifications').update({ is_read: true })
@@ -4754,24 +5048,29 @@ function editProfile(userId, name, profileData) {
           }
           await openPost({ id: notice.post_id }, notice.notification_type !== 'post_liked', notice.comment_id);
           if (isCurrent() && filter === 'unread') await reload();
-        });
+        };
+        const row = element('div');
         row.className = 'social-notice-row' + (notice.is_read ? '' : ' is-unread');
         const avatar = element('span', '', 'social-notice-avatar');
         const badge = element('span', notice.notification_type === 'new_comment' ? '↩' : '♥', 'social-notice-type');
         if (notice.notification_type !== 'new_comment') badge.classList.add('is-like');
         badge.setAttribute('aria-hidden', 'true');
-        avatar.append(dmAvatar(name, actor?.avatar_url), badge);
+        avatar.append(memberProfileLink(notice.actor_user_id, name, actor?.avatar_url, true), badge);
         const copy = element('span', '', 'social-notice-copy');
         const sentence = element('span', '', 'social-notice-sentence');
-        sentence.append(element('strong', name), element('span', ' ' + message));
+        sentence.append(memberProfileLink(notice.actor_user_id, name), element('span', ' ' + message));
         const title = notice.posts?.title || '文章已刪除或下架';
-        copy.append(sentence, element('span', title, 'social-notice-subject'));
+        const openArticle = action('', openNotice);
+        openArticle.className = 'social-notice-open';
+        openArticle.append(element('span', title, 'social-notice-subject'));
+        copy.append(sentence, openArticle);
+        row.addEventListener('click', event => { if (!event.target.closest('button, a')) openArticle.click(); });
         const comment = comments.get(notice.comment_id);
-        if (comment?.body) copy.append(element('span', comment.body.replace(/\s+/g, ' ').trim(), 'social-notice-excerpt'));
+        if (comment?.body) openArticle.append(element('span', comment.body.replace(/\s+/g, ' ').trim(), 'social-notice-excerpt'));
         const time = element('time', socialNoticeTime(notice.created_at), 'social-notice-time');
         time.dateTime = notice.created_at;
         time.title = new Date(notice.created_at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
-        copy.append(time);
+        openArticle.append(time);
         const dot = element('span', '', 'social-notice-dot');
         dot.hidden = notice.is_read;
         dot.setAttribute('aria-hidden', 'true');
@@ -4856,3 +5155,4 @@ function editProfile(userId, name, profileData) {
 
 </body>
 </html>
+
