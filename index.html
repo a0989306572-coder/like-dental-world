@@ -1095,6 +1095,26 @@
     .bookmark-toggle[aria-pressed="true"] { color: var(--blue); }
     .bookmark-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
     .bookmark-toggle svg { display: block; width: 24px; height: 24px; }
+    .nav-actions .btn.nav-account-avatar { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: transparent; color: var(--ink); }
+    .nav-account-avatar > .dm-avatar { width: 40px; height: 40px; flex-basis: 40px; box-shadow: 0 0 0 1px var(--line); }
+    .nav-account-avatar:hover > .dm-avatar { box-shadow: 0 0 0 2px var(--blue); }
+    .nav-account-avatar:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .profile-overview { position: relative; }
+    .profile-overview.has-account-menu .profile-overview-top { padding-right: 42px; }
+    .profile-account-menu { position: absolute; right: 18px; top: 18px; z-index: 5; }
+    .profile-account-menu > summary { display: grid; place-items: center; width: 38px; height: 38px; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-inset); color: var(--muted); font-size: 27px; font-weight: 700; line-height: 1; cursor: pointer; list-style: none; user-select: none; }
+    .profile-account-menu > summary::-webkit-details-marker { display: none; }
+    .profile-account-menu > summary:hover, .profile-account-menu[open] > summary { color: var(--blue); border-color: var(--blue); }
+    .profile-account-menu > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .profile-account-menu-options { position: absolute; right: 0; top: calc(100% + 8px); display: grid; gap: 3px; width: 180px; max-width: calc(100vw - 64px); padding: 7px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 30px #0005; }
+    .profile-account-menu-options > .btn { width: 100%; min-height: 42px; padding: 10px 12px; border-radius: 7px; background: transparent; color: var(--ink); text-align: left; font-size: 14px; }
+    .profile-account-menu-options > .btn:hover { background: var(--surface-hover); color: var(--accent-text); }
+    .profile-account-menu-options > .profile-menu-signout { color: #efa5b3; border-top: 1px solid var(--line); border-radius: 0 0 7px 7px; }
+    @media (max-width: 650px) { .profile-account-menu { right: 14px; top: 14px; } }
+    .search-result-heading { margin: 20px 0 14px; font-size: 18px; color: var(--ink); }
+    .search-article-list { min-width: 0; }
+    .search-article-results { margin-bottom: 18px; min-width: 0; }
+    .search-content { min-width: 0; }
   </style>
 </head>
 <body>
@@ -1322,12 +1342,122 @@
   const publishBtn = document.getElementById('publishBtn');
   const feedMessage = document.getElementById('feedMessage');
   let currentUser = null;
+  let accountAvatarProfile = null;
+  let accountAvatarVersion = 0;
+  let accountSignOutBusy = false;
   let registering = false;
   let writeAfterLogin = false;
   let postLoadVersion = 0;
 
+  function paintAccountButton() {
+    const signedIn = Boolean(currentUser);
+    loginBtn.classList.toggle('nav-account-avatar', signedIn);
+    if (!signedIn) {
+      loginBtn.textContent = '登入／註冊';
+      loginBtn.setAttribute('aria-label', '登入／註冊');
+      loginBtn.title = '登入／註冊';
+      return;
+    }
+    const profile = accountAvatarProfile?.userId === currentUser.id ? accountAvatarProfile : null;
+    const name = profile?.display_name || currentUser.user_metadata?.display_name || '我';
+    loginBtn.replaceChildren(dmAvatar(name, profile?.avatar_url || null));
+    loginBtn.setAttribute('aria-label', '前往我的個人主頁');
+    loginBtn.title = '我的個人主頁';
+  }
+
+  function rememberAccountAvatar(userId, profile) {
+    if (currentUser?.id !== userId) return;
+    accountAvatarVersion++;
+    accountAvatarProfile = { userId, display_name: profile.display_name, avatar_url: profile.avatar_url };
+    paintAccountButton();
+  }
+
+  async function refreshAccountAvatar(userId) {
+    const version = ++accountAvatarVersion;
+    if (!userId || currentUser?.id !== userId) {
+      accountAvatarProfile = null;
+      paintAccountButton();
+      return;
+    }
+    try {
+      const { data, error } = await supabaseClient.from('profiles').select('display_name,avatar_url').eq('id', userId).maybeSingle();
+      if (error || !data || version !== accountAvatarVersion || currentUser?.id !== userId) return;
+      accountAvatarProfile = { userId, display_name: data.display_name, avatar_url: data.avatar_url };
+      paintAccountButton();
+    } catch { /* The avatar initial remains usable if the profile image cannot be loaded. */ }
+  }
+
+  async function signOutAccount() {
+    if (accountSignOutBusy || !currentUser || !supabaseClient) return;
+    const owner = currentUser.id;
+    accountSignOutBusy = true;
+    signOutBtn.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      if (currentUser && currentUser.id !== owner) return;
+      currentUser = null;
+      accountAvatarVersion++;
+      accountAvatarProfile = null;
+      updateAuthDialog();
+      authDialog.close();
+      if (forumDialog.open) forumDialog.close();
+      await refreshMembership();
+      showFeed();
+    } catch {
+      const message = '登出失敗，請稍後再試。';
+      authMessage.textContent = message;
+      const status = navPage.hidden ? feedMessage : navPage.querySelector('[role="status"]');
+      if (status) status.textContent = message;
+    } finally {
+      accountSignOutBusy = false;
+      signOutBtn.disabled = false;
+    }
+  }
+
+  function profileAccountMenu(userId, name, profile) {
+    const menu = element('details', '', 'profile-account-menu');
+    const toggle = element('summary', '⋯');
+    toggle.setAttribute('aria-label', '個人選單');
+    toggle.title = '個人選單';
+    const options = element('div', '', 'profile-account-menu-options');
+    const edit = action('編輯基本資料', () => {
+      menu.open = false;
+      if (currentUser?.id === userId && accessLevel >= 1) editProfile(userId, name, profile);
+    });
+    edit.disabled = accessLevel < 1;
+    if (edit.disabled) edit.title = '請先完成 Email 驗證。';
+    options.append(edit);
+    if (accessLevel >= 3) options.append(action('管理後台', () => {
+      menu.open = false;
+      if (currentUser?.id === userId && accessLevel >= 3) showAuth('管理功能');
+    }));
+    const logout = action('登出', async () => {
+      menu.open = false;
+      if (currentUser?.id === userId) await signOutAccount();
+    });
+    logout.classList.add('profile-menu-signout');
+    options.append(logout);
+    menu.append(toggle, options);
+    return menu;
+  }
+
+  document.addEventListener('pointerdown', event => {
+    document.querySelectorAll('.profile-account-menu[open]').forEach(menu => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const menu = document.querySelector('.profile-account-menu[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
+    event.preventDefault();
+  });
+
   function updateAuthDialog() {
-    loginBtn.textContent = currentUser ? '會員帳號' : '登入／註冊';
+    paintAccountButton();
     authForm.hidden = Boolean(currentUser);
     accountActions.hidden = !currentUser;
     authTitle.textContent = currentUser ? '會員帳號' : registering ? '建立帳號' : '會員登入';
@@ -1344,6 +1474,7 @@
   }
 
   loginBtn.addEventListener('click', () => {
+    if (currentUser) { openMemberProfile(currentUser.id); return; }
     writeAfterLogin = false;
     showAuth();
   });
@@ -1411,18 +1542,7 @@
     }
   });
 
-  signOutBtn.addEventListener('click', async () => {
-    signOutBtn.disabled = true;
-    try {
-      const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
-      if (error) throw error;
-      authDialog.close();
-    } catch {
-      authMessage.textContent = '登出失敗，請稍後再試。';
-    } finally {
-      signOutBtn.disabled = false;
-    }
-  });
+  signOutBtn.addEventListener('click', signOutAccount);
 
   const labels = ['訪客／待驗證', '一般會員', '進階會員', '版主', '管理員'];
   const restrictedBoards = new Set(['徵人／徵工作', '團購', '二手／買賣']);
@@ -1702,6 +1822,7 @@ function refreshMembership(userId) {
     if (membershipUserId === userId && membershipRequest) return membershipRequest;
 
     membershipUserId = userId;
+    refreshAccountAvatar(userId);
     dmBadgeVersion++;
     document.getElementById('messageBadge').hidden = true;
     document.getElementById('messagesNav').removeAttribute('aria-label');
@@ -3580,25 +3701,38 @@ function appendForumForm(label, buttonText, length, handler) {
     input.setAttribute('aria-label', '搜尋文章或看板');
     input.value = query;
     form.append(input);
-    const content = element('div', '');
+    const content = element('div', '', 'search-content');
     page.append(form, content);
+    let renderVersion = 0;
 
     function render(query) {
+      const ticket = ++renderVersion;
       const value = query.trim();
       content.replaceChildren();
       if (value) {
         const term = value.toLowerCase();
         const matchedBoards = boards.filter(key => boardLabel(key).toLowerCase().includes(term));
         const matchedPosts = feedPosts.filter(post => [post.title, post.body, boardLabel(post.board)].join(' ').toLowerCase().includes(term));
-        if (matchedBoards.length) {
-          const matches = card('符合的看板');
-          matches.append(boardOptions(matchedBoards));
-          content.append(matches);
-        }
-        const matches = card('搜尋結果');
-        if (matchedPosts.length) matches.append(...matchedPosts.map(post => action(post.title, () => openPost(post))));
-        else matches.append(element('p', '沒有找到符合的文章。', 'small-note'));
+        const matches = element('section', '', 'search-article-results');
+        const heading = element('h2', '搜尋結果（' + matchedPosts.length + ' 篇文章）', 'search-result-heading');
+        heading.setAttribute('role', 'status');
+        const list = element('div', '', 'search-article-list');
+        if (matchedPosts.length) {
+          for (const post of matchedPosts) {
+            const article = renderPost(post);
+            article.id = 'search-post-' + post.id;
+            list.append(article);
+          }
+        } else list.append(element('p', '沒有找到符合的文章，試試其他關鍵字。', 'profile-empty'));
+        matches.append(heading, list);
         content.append(matches);
+        loadPostThumbnails(matchedPosts, postLoadVersion, list,
+          () => ticket === renderVersion && activeNav === 'searchNav' && page.contains(list));
+        if (matchedBoards.length) {
+          const boardsBox = card('符合的看板');
+          boardsBox.append(boardOptions(matchedBoards));
+          content.append(boardsBox);
+        }
         return;
       }
       const suggestions = card('搜尋建議');
@@ -3629,13 +3763,12 @@ function appendForumForm(label, buttonText, length, handler) {
     }
 
     form.addEventListener('submit', event => { event.preventDefault(); search(input.value); });
-    input.addEventListener('input', event => {
-      if (!event.isComposing) render(input.value);
-    });
+    // Filtering is local: show results immediately even while an IME is composing.
+    input.addEventListener('input', () => render(input.value));
     input.addEventListener('compositionend', () => render(input.value));
     render(query);
     initialBoardLoad?.then(() => {
-      if (input.isConnected) render(input.value);
+      if (input.isConnected && activeNav === 'searchNav') render(input.value);
     });
     if (focus) input.focus({ preventScroll: true });
   }
@@ -3720,10 +3853,9 @@ function appendForumForm(label, buttonText, length, handler) {
         ranks.hidden = false;
         if (!own) overview.append(socialFollowButton('user', userId));
         if (own) {
-          const controls = element('div', '', 'profile-account-actions');
-          if (accessLevel >= 1) controls.append(action('編輯基本資料', () => editProfile(userId, name, data)));
-          controls.append(action('會員權限', showPermissions), action('帳號設定', () => loginBtn.click()));
-          overview.append(controls);
+          rememberAccountAvatar(userId, data);
+          overview.classList.add('has-account-menu');
+          overview.append(profileAccountMenu(userId, name, data));
         }
         return data;
       } catch {
@@ -4280,6 +4412,7 @@ function editProfile(userId, name, profileData) {
       if (error) throw error;
       if (!data) throw Error('Profile update failed');
 
+      if (currentUser?.id !== userId) return;
       profileData.display_name = displayName.value.trim();
       profileData.avatar_url = avatarUrl;
       profileData.occupation = occupation.value;
@@ -4288,7 +4421,9 @@ function editProfile(userId, name, profileData) {
       profileData.bio = bio.value.trim();
 
       name.textContent = profileData.display_name;
+      rememberAccountAvatar(userId, profileData);
       forumMessage.textContent = '個人資料已成功更新！';
+      if (activeNav === 'profileNav') await openProfilePage(userId);
 
     } catch (error) {
       console.error('個人資料更新失敗：', error);
