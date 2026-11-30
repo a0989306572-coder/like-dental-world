@@ -939,6 +939,93 @@
     .discussion-thread .discussion-comment > .content-previews { margin-left: 0; }
     .youtube-thumbnail-play { position: absolute; inset: 0; display: grid; place-items: center; color: white; text-shadow: 0 2px 8px black; font-size: 25px; background: #0002; }
     .external-preview a:focus-visible, .youtube-preview:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+    /* Shared desktop frame: expand the reading column and keep all gutters aligned. */
+    @media (min-width: 651px) {
+      :root {
+        --site-width: 1520px;
+        --page-gutter: clamp(20px, 2.2vw, 36px);
+        --column-gap: clamp(20px, 1.6vw, 28px);
+        --section-gap: 18px;
+      }
+      .page, .nav { width: 100%; max-width: var(--site-width); padding-left: var(--page-gutter); padding-right: var(--page-gutter); }
+      .page { margin-top: 24px; }
+      .layout { gap: var(--column-gap); }
+      .layout > * { min-width: 0; }
+      .sidebar { padding-left: 8px; padding-right: 8px; }
+      .hero { gap: 20px; padding: clamp(22px, 2vw, 28px); margin-bottom: var(--section-gap); }
+      .hero-animated .hero-tag { flex-basis: clamp(150px, 12vw, 185px); max-width: 185px; }
+      .member-post.article-preview { padding: clamp(22px, 1.9vw, 28px); margin-bottom: var(--section-gap); border-bottom: 1px solid var(--line); }
+      .article-preview-layout { gap: clamp(18px, 1.8vw, 28px); }
+      .feed-head { margin-bottom: var(--section-gap); padding: 16px 20px; }
+      .right-col .panel { margin-bottom: var(--section-gap); }
+      .right-col .panel-title { padding: 20px 20px 12px; }
+      .right-col .panel-body { padding: 0 20px 20px; }
+      .nav .search { max-width: 580px; }
+    }
+    @media (min-width: 1001px) {
+      .layout { grid-template-columns: clamp(216px, 16vw, 248px) minmax(0, 1fr) clamp(248px, 19vw, 288px); }
+    }
+    @media (min-width: 651px) and (max-width: 1000px) {
+      .layout { grid-template-columns: 200px minmax(0, 1fr); }
+      .hero { flex-wrap: wrap; }
+      .hero-animated .hero-tag { flex-basis: 170px; }
+    }
+    .profile-overview { padding: 24px; margin: 0 0 18px; }
+    .profile-overview-top { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .profile-overview-top > .dm-avatar { width: 76px; height: 76px; flex: 0 0 76px; font-size: 28px; border: 3px solid var(--surface-inset); }
+    .profile-overview-identity { min-width: 0; }
+    .profile-overview-identity h2 { margin: 0 0 6px; font-size: 24px; overflow-wrap: anywhere; }
+    .profile-overview-identity p { margin: 4px 0; }
+    .profile-bio { color: var(--muted); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .profile-level-summary { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-inset); margin-top: 18px; }
+    .profile-level-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .profile-level-summary p { margin: 5px 0 0; }
+    .profile-progress { display: block; width: 100%; height: 7px; appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: var(--line); accent-color: var(--blue); margin: 10px 0 0; }
+    .profile-progress::-webkit-progress-bar { background: var(--line); border-radius: 99px; }
+    .profile-progress::-webkit-progress-value { background: var(--blue); border-radius: 99px; }
+    .profile-progress::-moz-progress-bar { background: var(--blue); border-radius: 99px; }
+    .profile-account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .profile-account-actions .btn { font-size: 13px; padding: 9px 12px; }
+    .profile-tabs { display: flex; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); margin: 0 0 18px; padding: 0 8px; scrollbar-width: thin; }
+    .profile-tab { flex: 1 0 auto; white-space: nowrap; min-height: 54px; padding: 13px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 700; }
+    .profile-tab[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--blue); }
+    .profile-tab:hover { color: var(--accent-text); }
+    .profile-tab:focus-visible, .profile-friend-identity:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; border-radius: 6px; }
+    .profile-tab-panel { min-width: 0; }
+    .profile-tab-panel > .small-note:empty { display: none; }
+    .profile-empty { padding: 32px 22px; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: var(--muted); line-height: 1.8; }
+    .profile-load-more { display: block; margin: 16px auto; }
+    .profile-load-more[hidden] { display: none; }
+    .profile-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .profile-friend-list { display: grid; gap: 12px; }
+    .profile-friend-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .profile-friend-identity { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0; border: 0; color: var(--ink); text-align: left; background: transparent; }
+    .profile-friend-copy { display: grid; gap: 5px; min-width: 0; }
+    .profile-friend-copy strong { overflow-wrap: anywhere; }
+    .profile-friend-copy small { color: var(--muted); line-height: 1.6; }
+    .profile-friend-row > .btn { flex: 0 0 auto; font-size: 13px; }
+    .profile-achievement-summary { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .profile-achievement-summary strong { font-size: 18px; }
+    .profile-achievement-summary p { margin: 8px 0 0; }
+    .profile-achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; margin-top: 18px; }
+    .profile-achievement { position: relative; padding: 20px; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; }
+    .profile-achievement.is-earned { border-color: #75a7f477; background: linear-gradient(145deg, #20314b, var(--surface)); }
+    .profile-achievement-icon { display: block; font-size: 30px; filter: grayscale(1); opacity: .65; }
+    .profile-achievement.is-earned .profile-achievement-icon { filter: none; opacity: 1; }
+    .profile-achievement-state { position: absolute; right: 16px; top: 23px; font-size: 12px; color: var(--muted); }
+    .profile-achievement.is-earned .profile-achievement-state { color: var(--accent-text); }
+    .profile-achievement h3 { font-size: 17px; margin: 14px 0 6px; }
+    .profile-achievement p { margin: 0; }
+    .profile-achievement > small { display: block; margin-top: 7px; color: var(--muted); }
+    @media (max-width: 650px) {
+      .profile-overview { padding: 18px; }
+      .profile-overview-top { gap: 14px; }
+      .profile-overview-top > .dm-avatar { width: 60px; height: 60px; flex-basis: 60px; font-size: 24px; }
+      .profile-overview-identity h2 { font-size: 21px; }
+      .profile-tabs { padding: 0 4px; }
+      .profile-tab { padding: 12px; min-height: 50px; font-size: 14px; }
+      .profile-friend-row { padding: 14px; flex-wrap: wrap; }
+    }
   </style>
 </head>
 <body>
@@ -1388,6 +1475,10 @@ function refreshMembership(userId) {
     }
     if (activeNav === 'cardsNav') {
       cardPageVersion++;
+      navPage.replaceChildren(element('p', '正在更新會員狀態…', 'small-note'));
+    }
+    if (activeNav === 'profileNav') {
+      profilePageVersion++;
       navPage.replaceChildren(element('p', '正在更新會員狀態…', 'small-note'));
     }
     accessLevel = 0;
@@ -3268,148 +3359,266 @@ function appendForumForm(label, buttonText, length, handler) {
     section.append(element('p', message, 'small-note'), action('登入／註冊', () => loginBtn.click()));
   }
 
-  async function openProfilePage(targetUserId = currentUser?.id) {
-    const page = openNavPage('profileNav', '個人');
-    const profile = card();
-    profile.classList.add('profile-overview');
-    page.append(profile);
+  let profilePageVersion = 0;
+  const profileLevelTitles = ['新手會員','牙科新鮮人','初階會員','活躍會員','熟面孔','資深會員','核心會員','菁英會員','風雲會員','牙科大神'];
+  const profileLevelThresholds = [0,50,150,300,500,800,1200,1700,2300,3000];
+
+  function profileLevelSummary(data) {
+    const level = Math.min(10, Math.max(1, Number(data?.level) || 1));
+    const exp = Math.max(0, Number(data?.experience_points) || 0);
+    const next = profileLevelThresholds[level];
+    const current = profileLevelThresholds[level - 1];
+    const box = element('div', '', 'profile-level-summary');
+    const line = element('div', '', 'profile-level-line');
+    line.append(element('strong', 'Lv.' + level + ' ' + profileLevelTitles[level - 1]), element('span', exp + ' EXP', 'small-note'));
+    box.append(line);
+    const progress = element('progress', '', 'profile-progress');
+    progress.max = next ? next - current : 1;
+    progress.value = next ? Math.min(progress.max, Math.max(0, exp - current)) : 1;
+    progress.setAttribute('aria-label', '會員等級進度');
+    box.append(progress, element('p', next ? '距離 Lv.' + (level + 1) + ' 還差 ' + Math.max(0, next - exp) + ' EXP' : '已達最高等級！', 'small-note'));
+    return box;
+  }
+
+  function profileAchievementItems(data, counts) {
+    return [
+      { icon: '🪪', title: '準備好了', detail: '完成會員基本資料', value: data?.profile_completed_at ? 1 : 0, target: 1 },
+      { icon: '✍️', title: '初次發聲', detail: '發表 1 篇公開文章', value: counts.posts, target: 1 },
+      { icon: '📚', title: '持續分享', detail: '發表 5 篇公開文章', value: counts.posts, target: 5 },
+      { icon: '💬', title: '熱心交流', detail: '留下 5 則留言或回覆', value: counts.comments, target: 5 },
+      { icon: '🤝', title: '牙科新朋友', detail: '擁有 1 位卡友', value: counts.friends, target: 1 },
+      { icon: '🌟', title: '漸入佳境', detail: '達到會員 Lv.3', value: Math.max(1, Number(data?.level) || 1), target: 3 }
+    ];
+  }
+
+  async function openProfilePage(targetUserId = currentUser?.id, initialTab = 'mine') {
+    const version = ++profilePageVersion;
+    const viewerId = currentUser?.id;
     const userId = targetUserId;
+    const own = Boolean(userId && viewerId === userId);
+    const page = openNavPage('profileNav', '個人');
+    const overview = card();
+    overview.classList.add('profile-overview');
+    page.append(overview);
+    if (!userId) {
+      memberPrompt(overview, '登入後查看我的文章、追蹤文章、卡友與成就。');
+      return;
+    }
+    const isCurrent = () => version === profilePageVersion && activeNav === 'profileNav'
+      && currentUser?.id === viewerId && page.contains(overview);
+    overview.append(element('p', '正在載入個人資料…', 'small-note'));
+    const summaryPromise = (async () => {
+      try {
+        const { data, error } = await supabaseClient.from('profiles')
+          .select('display_name,avatar_url,occupation,city,district,bio,experience_points,level' + (own ? ',profile_completed_at' : ''))
+          .eq('id', userId).maybeSingle();
+        if (error || !data) throw error || Error('Profile missing');
+        if (!isCurrent()) return null;
+        overview.replaceChildren();
+        const top = element('div', '', 'profile-overview-top');
+        const identity = element('div', '', 'profile-overview-identity');
+        const name = element('h2', data.display_name || '會員');
+        identity.append(name);
+        const info = [data.occupation, data.city].filter(Boolean).join('・');
+        if (info) identity.append(element('p', info, 'small-note'));
+        if (data.bio) identity.append(element('p', data.bio, 'profile-bio'));
+        top.append(dmAvatar(data.display_name, data.avatar_url), identity);
+        overview.append(top, profileLevelSummary(data));
+        if (own) {
+          const controls = element('div', '', 'profile-account-actions');
+          if (accessLevel >= 1) controls.append(action('編輯基本資料', () => editProfile(userId, name, data)));
+          controls.append(action('會員權限', showPermissions), action('帳號設定', () => loginBtn.click()));
+          overview.append(controls);
+        }
+        return data;
+      } catch {
+        if (isCurrent()) overview.replaceChildren(element('p', '個人資料暫時無法載入。', 'small-note'), action('重新讀取', () => openProfilePage(userId, initialTab)));
+        return null;
+      }
+    })();
 
-if (!userId) {
-  memberPrompt(profile, '登入後查看個人資料、文章與會員權限。');
-  return;
-}
-    const isOwnProfile = currentUser?.id === userId;
+    const definitions = own ? [['mine','我的文章'],['following','我追蹤的文章'],['friends','我的卡友'],['achievements','我的成就']] : [['mine','公開文章']];
+    const tabs = element('div', '', 'profile-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', own ? '我的個人內容' : '個人公開內容');
+    const panel = element('section', '', 'profile-tab-panel');
+    panel.id = 'profile-panel-' + version;
+    panel.setAttribute('role', 'tabpanel');
+    panel.tabIndex = 0;
+    const buttons = new Map();
+    let tabVersion = 0;
+    let selected = '';
 
-const name = element('h2', '我的資料');
-const description = element('p', labels[accessLevel], 'small-note');
-const mine = feedPosts.filter(post => post.user_id === userId);
-
-profile.append(
-  name,
-  element('p', mine.length + ' 篇文章')
-);
-
-if (isOwnProfile) {
-  profile.append(
-    description,
-    action('等級與解鎖', showPermissions),
-    action('帳號與管理設定', () => loginBtn.click())
-  );
-}
-    const posts = card(isOwnProfile ? '我的文章' : '公開文章');
-    posts.classList.add('profile-article-list');
-    if (mine.length) {
-      for (const post of mine) {
+    function appendArticles(container, list, fresh) {
+      for (const post of list) {
         const article = renderPost(post);
         article.id = 'profile-post-' + post.id;
-        posts.append(article);
+        container.append(article);
       }
-    } else posts.append(element('p', isOwnProfile ? '你還沒有發表文章。' : '目前沒有公開文章。', 'small-note'));
-    page.append(posts);
-    loadPostThumbnails(mine, postLoadVersion, posts, () => posts.isConnected && activeNav === 'profileNav' && page.contains(posts));
-    try {
-const { data, error } = await supabaseClient
-  .from('profiles')
-  .select('display_name,avatar_url,occupation,city,district,bio,experience_points,level')
-  .eq('id', userId)
-  .maybeSingle();
-      
-      if (error) throw error;
+      loadPostThumbnails(list, postLoadVersion, container, fresh);
+    }
 
-      const exp = Number(data?.experience_points || 0);
-      const level = Math.min(10, Math.max(1, Number(data?.level) || 1));
-
-      const levelTitles = [
-        '新手會員',
-        '牙科新鮮人',
-        '初階會員',
-        '活躍會員',
-        '熟面孔',
-        '資深會員',
-        '核心會員',
-        '菁英會員',
-        '風雲會員',
-        '牙科大神'
-      ];
-
-      const levelThresholds = [
-        0, 50, 150, 300, 500,
-        800, 1200, 1700, 2300, 3000
-      ];
-
-      const currentThreshold = levelThresholds[level - 1];
-      const nextThreshold = levelThresholds[level] ?? null;
-
-      const progress = nextThreshold
-        ? Math.min(100, Math.max(0,
-            ((exp - currentThreshold) /
-            (nextThreshold - currentThreshold)) * 100
-          ))
-        : 100;
-
-      const levelCard = card('會員等級');
-
-      levelCard.append(
-        element('h3', `Lv.${level} ${levelTitles[level - 1]}`),
-        element('p', `${exp} EXP`, 'small-note')
-      );
-
-      if (nextThreshold !== null) {
-        levelCard.append(
-          element(
-            'p',
-            `距離 Lv.${level + 1} ${levelTitles[level]} 還差 ${Math.max(0, nextThreshold - exp)} EXP`,
-            'small-note'
-          )
-        );
-
-        const progressTrack = element('div');
-        progressTrack.style.width = '100%';
-        progressTrack.style.height = '10px';
-        progressTrack.style.background = 'var(--surface-inset)';
-        progressTrack.style.borderRadius = '20px';
-        progressTrack.style.overflow = 'hidden';
-
-        const progressBar = element('div');
-        progressBar.style.width = `${progress}%`;
-        progressBar.style.height = '100%';
-        progressBar.style.background = 'var(--blue)';
-        progressBar.style.borderRadius = '20px';
-
-        progressTrack.append(progressBar);
-        levelCard.append(progressTrack);
-      } else {
-        levelCard.append(element('p', '已達最高等級！', 'small-note'));
+    async function articleList(kind, fresh) {
+      const list = element('div', '', 'profile-article-list');
+      const loading = element('p', '正在讀取文章…', 'small-note');
+      const more = action('載入更多文章', () => loadNext());
+      more.classList.add('profile-load-more');
+      let offset = 0;
+      let busy = false;
+      const seen = new Set();
+      panel.append(loading, list, more);
+      async function loadNext() {
+        if (busy || !fresh()) return;
+        busy = true;
+        more.disabled = true;
+        loading.textContent = '正在讀取文章…';
+        try {
+          const result = own
+            ? await supabaseClient.rpc('forum_profile_posts', { list_name: kind, page_offset: offset })
+            : await supabaseClient.from('posts').select('id,user_id,title,body,board,created_at,image_paths')
+              .eq('user_id', userId).is('hidden_at', null).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 30);
+          if (result.error) throw result.error;
+          if (!fresh()) return;
+          const rows = result.data || [];
+          const posts = rows.slice(0, 30).filter(post => !seen.has(post.id));
+          const stats = await fetchArticleStats(posts.map(post => post.id));
+          if (!fresh()) return;
+          for (const stat of stats) articleStats.set(stat.post_id, stat);
+          for (const post of posts) seen.add(post.id);
+          appendArticles(list, posts, fresh);
+          offset += 30;
+          more.hidden = rows.length <= 30;
+          loading.textContent = '';
+          if (!seen.size) list.append(element('p', own ? kind === 'following' ? '你還沒有追蹤文章。點進文章選擇「追蹤」，之後就能在這裡找到。' : '你還沒有發表文章，來分享第一個想法吧。' : '目前沒有公開文章。', 'profile-empty'));
+        } catch {
+          if (fresh()) {
+            loading.textContent = '文章暫時無法載入，請再試一次。';
+            more.textContent = '重新讀取';
+            more.hidden = false;
+          }
+        } finally {
+          busy = false;
+          if (fresh()) more.disabled = false;
+        }
       }
+      await loadNext();
+    }
 
-      profile.append(levelCard);
-
-      if (data?.display_name) name.textContent = data.display_name;
-
-      if (data?.avatar_url) {
-        const avatar = element('img');
-        avatar.src = data.avatar_url;
-        avatar.alt = '會員頭像';
-        avatar.width = 100;
-        avatar.height = 100;
-        avatar.style.width = '100px';
-        avatar.style.height = '100px';
-        avatar.style.objectFit = 'cover';
-        avatar.style.borderRadius = '50%';
-        avatar.style.display = 'block';
-        avatar.style.marginBottom = '12px';
-        profile.insertBefore(avatar, name);
+    async function friendList(fresh) {
+      const data = await dmCall('inbox');
+      if (!fresh()) return;
+      const friends = (data.conversations || []).filter(friend => friend.active);
+      const head = element('div', '', 'profile-section-head');
+      head.append(element('p', friends.length + ' 位卡友', 'small-note'), action('前往抽卡', openCardsPage));
+      panel.replaceChildren(head);
+      if (!friends.length) {
+        panel.append(element('p', '雙方都選擇「想認識」後，卡友就會出現在這裡。', 'profile-empty'));
+        return;
       }
-
-      if (data && accessLevel >= 1 && currentUser?.id === userId) {
-        profile.append(action('編輯基本資料', () => editProfile(userId, name, data)));
+      const list = element('div', '', 'profile-friend-list');
+      for (const friend of friends) {
+        const row = element('article', '', 'profile-friend-row');
+        const identity = action('', () => openMessagesPage(friend.pair_id));
+        identity.className = 'profile-friend-identity';
+        identity.setAttribute('aria-label', '與 ' + (friend.name || '卡友') + ' 聊天');
+        const copy = element('span', '', 'profile-friend-copy');
+        copy.append(element('strong', friend.name || '卡友'), element('small', friend.matched_at ? '成為卡友・' + new Date(friend.matched_at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' }) : '已成為卡友'));
+        identity.append(dmAvatar(friend.name, friend.avatar_url), copy);
+        row.append(identity, action('傳送私訊', () => openMessagesPage(friend.pair_id)));
+        list.append(row);
       }
+      panel.append(list);
+    }
 
-    } catch (error) {
-  console.error('個人頁面載入失敗：', error);
-}
+    async function achievements(fresh) {
+      const [profile, posts, comments, inbox] = await Promise.all([
+        summaryPromise,
+        supabaseClient.from('posts').select('id', { count: 'exact', head: true }).eq('user_id', userId).is('hidden_at', null),
+        supabaseClient.from('comments').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+        dmCall('inbox')
+      ]);
+      if (!profile || posts.error || comments.error) throw Error('Achievement data unavailable');
+      if (!fresh()) return;
+      const counts = { posts: posts.count || 0, comments: comments.count || 0, friends: (inbox.conversations || []).filter(friend => friend.active).length };
+      const items = profileAchievementItems(profile, counts);
+      const earned = items.filter(item => item.value >= item.target).length;
+      const summary = element('div', '', 'profile-achievement-summary');
+      summary.append(element('strong', '已達成 ' + earned + ' / ' + items.length + ' 個里程碑'), element('p', '發表文章、參與討論、認識卡友，累積你的牙科日常。', 'small-note'));
+      const grid = element('div', '', 'profile-achievement-grid');
+      for (const item of items) {
+        const unlocked = item.value >= item.target;
+        const tile = element('article', '', 'profile-achievement' + (unlocked ? ' is-earned' : ''));
+        const icon = element('span', item.icon, 'profile-achievement-icon');
+        icon.setAttribute('aria-hidden', 'true');
+        tile.append(icon, element('span', unlocked ? '已達成' : '進行中', 'profile-achievement-state'), element('h3', item.title), element('p', item.detail, 'small-note'));
+        const progress = element('progress', '', 'profile-progress');
+        progress.max = item.target;
+        progress.value = Math.min(item.target, item.value);
+        progress.setAttribute('aria-label', item.title + '進度');
+        tile.append(progress, element('small', Math.min(item.target, item.value) + ' / ' + item.target));
+        grid.append(tile);
+      }
+      panel.replaceChildren(summary, profileLevelSummary(profile), grid);
+    }
+
+    async function selectTab(key) {
+      selected = key;
+      const request = ++tabVersion;
+      const fresh = () => isCurrent() && request === tabVersion && selected === key;
+      for (const [id, button] of buttons) {
+        button.setAttribute('aria-selected', String(id === key));
+        button.tabIndex = id === key ? 0 : -1;
+      }
+      panel.setAttribute('aria-labelledby', buttons.get(key).id);
+      panel.setAttribute('aria-busy', 'true');
+      panel.replaceChildren();
+      if (own && key !== 'mine' && accessLevel < 1) {
+        memberPrompt(panel, '完成 Email 驗證後，即可查看追蹤文章、卡友與成就。');
+        panel.setAttribute('aria-busy', 'false');
+        return;
+      }
+      try {
+        if (key === 'mine' || key === 'following') await articleList(key, fresh);
+        else {
+          panel.append(element('p', '正在載入…', 'small-note'));
+          if (key === 'friends') await friendList(fresh);
+          else await achievements(fresh);
+        }
+      } catch {
+        if (fresh()) panel.replaceChildren(element('p', '資料暫時無法載入，請稍後再試。', 'profile-empty'), action('重新讀取', () => selectTab(key)));
+      } finally {
+        if (fresh()) panel.setAttribute('aria-busy', 'false');
+      }
+    }
+
+    for (const [key, label] of definitions) {
+      const button = action(label, () => selectTab(key));
+      button.className = 'profile-tab';
+      button.id = 'profile-tab-' + version + '-' + key;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-controls', panel.id);
+      button.addEventListener('keydown', event => {
+        const keys = definitions.map(item => item[0]);
+        const index = keys.indexOf(key);
+        let next;
+        if (event.key === 'ArrowRight') next = (index + 1) % keys.length;
+        else if (event.key === 'ArrowLeft') next = (index - 1 + keys.length) % keys.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = keys.length - 1;
+        else return;
+        event.preventDefault();
+        const target = buttons.get(keys[next]);
+        target.focus();
+        target.click();
+      });
+      buttons.set(key, button);
+      tabs.append(button);
+    }
+    page.append(tabs, panel);
+    await Promise.all([summaryPromise, selectTab(buttons.has(initialTab) ? initialTab : 'mine')]);
   }
+
+
 
 
   // County and district names derived from donma/TaiwanAddressCityAreaRoadChineseEnglishJSON.
