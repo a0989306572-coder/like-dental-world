@@ -676,6 +676,23 @@
       .article-reactions { gap: 7px; }
     }
 
+
+    .post-image-picker { padding: 14px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface-inset); }
+    .post-image-picker > label { font-size: 15px; }
+    .post-image-picker input { width: 100%; margin-top: 8px; font-size: 14px; }
+    .post-image-hint { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 8px 0 0; }
+    .post-image-previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; }
+    .post-image-tile { position: relative; border-radius: 10px; overflow: hidden; background: var(--surface-inset); aspect-ratio: 1; border: 1px solid var(--line); }
+    .post-image-tile img { width: 100%; height: 100%; object-fit: cover; }
+    .post-image-label { position: absolute; bottom: 0; left: 0; padding: 5px 7px; color: #fff; background: #0009; font-size: 12px; }
+    .post-image-remove { position: absolute; top: 5px; right: 5px; padding: 6px 8px; border: 0; border-radius: 6px; background: #101826e6; color: #fff; font-size: 13px; }
+    .post-image-placeholder { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 13px; }
+    .article-image-gallery { display: grid; gap: 20px; margin: 24px 0 30px; }
+    .article-image-gallery figure { margin: 0; min-width: 0; }
+    .article-image-gallery a { display: block; }
+    .article-image-gallery img { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: contain; border-radius: 12px; background: var(--surface-inset); }
+    .article-image-gallery figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
+
   </style>
 </head>
 <body>
@@ -800,7 +817,13 @@
     <form class="dialog-form" id="writeForm">
       <label>看板 <select name="board" required></select></label>
       <label>標題 <input name="title" maxlength="160" required></label>
-      <label>內文 <textarea name="body" rows="8" maxlength="20000" required></textarea></label>
+      <label>內文 <textarea name="body" rows="8" maxlength="20000" placeholder="分享你的想法，也可以搭配圖片"></textarea></label>
+      <div class="post-image-picker">
+        <label for="postImageInput">加入圖片 <span id="postImageCount">0 / 8 張</span></label>
+        <input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <p class="post-image-hint">每篇最多 8 張，支援 JPG、PNG、WebP；每張原始檔限 10 MB，會自動縮圖。發表後圖片會隨文章公開。</p>
+      </div>
+      <div id="postImagePreviews" class="post-image-previews" aria-label="待發表圖片"></div>
       <p class="dialog-message" id="writeMessage" role="status"></p>
       <div class="dialog-actions"><button class="btn btn-primary" id="publishBtn">發表</button></div>
     </form>
@@ -1185,8 +1208,210 @@ function refreshMembership(userId) {
   }
 
 
+
+  let writerImages = [];
+  let writerImageVersion = 0;
+  let writerImageProcessing = false;
+  let writerSaving = false;
+  const postImageInput = document.getElementById('postImageInput');
+  const postImagePreviews = document.getElementById('postImagePreviews');
+
+  async function removeUnusedPostImages(paths) {
+    if (!paths.length) return;
+    try { await supabaseClient.storage.from('post-images').remove(paths); }
+    catch { /* Unreferenced images can be cleaned up later; saved posts are protected by RLS. */ }
+  }
+
+  function writerImageControls() {
+    publishBtn.disabled = writerSaving || writerImageProcessing;
+    postImageInput.disabled = writerSaving || writerImageProcessing;
+    writeDialog.querySelector('.dialog-head button').disabled = writerSaving;
+    postImagePreviews.querySelectorAll('button').forEach(button => { button.disabled = writerSaving || writerImageProcessing; });
+  }
+
+  function resetWriterImages() {
+    writerImageVersion++;
+    const previous = writerImages;
+    writerImages = [];
+    writerImageProcessing = false;
+    for (const item of previous) if (item.localUrl) URL.revokeObjectURL(item.localUrl);
+    removeUnusedPostImages(previous.filter(item => !item.persisted && item.path).map(item => item.path));
+    postImageInput.value = '';
+    postImagePreviews.replaceChildren();
+    writerImageControls();
+  }
+
+  function renderWriterImages() {
+    postImagePreviews.replaceChildren();
+    document.getElementById('postImageCount').textContent = writerImages.length + ' / 8 張';
+    writerImages.forEach((item, index) => {
+      const tile = element('div', '', 'post-image-tile');
+      const label = element('span', '圖片 ' + (index + 1), 'post-image-label');
+      if (item.url || item.localUrl) {
+        const image = element('img');
+        image.src = item.localUrl || item.url;
+        image.alt = '待發表圖片 ' + (index + 1);
+        tile.append(image);
+      } else tile.append(element('span', '圖片載入中…', 'post-image-placeholder'));
+      const remove = action('移除', () => {
+        if (writerSaving || writerImageProcessing) return;
+        writerImages = writerImages.filter(value => value !== item);
+        if (item.localUrl) URL.revokeObjectURL(item.localUrl);
+        if (!item.persisted && item.path) removeUnusedPostImages([item.path]);
+        renderWriterImages();
+      });
+      remove.className = 'post-image-remove';
+      remove.setAttribute('aria-label', '移除圖片 ' + (index + 1));
+      tile.append(label, remove);
+      postImagePreviews.append(tile);
+    });
+    writerImageControls();
+  }
+
+  async function loadWriterImages(paths) {
+    const version = writerImageVersion;
+    writerImages = paths.map(path => ({ path, persisted: true }));
+    renderWriterImages();
+    if (!paths.length) return;
+    try {
+      const { data, error } = await supabaseClient.storage.from('post-images').createSignedUrls(paths, 600);
+      if (error) throw error;
+      if (version !== writerImageVersion || !writeDialog.open) return;
+      for (const item of writerImages) item.url = data.find(result => result.path === item.path)?.signedUrl;
+      renderWriterImages();
+      if (data.some(item => item.error || !item.signedUrl)) writeMessage.textContent = '部分圖片暫時無法預覽；原有圖片仍會保留。';
+    } catch {
+      if (version === writerImageVersion && writeDialog.open) writeMessage.textContent = '圖片預覽暫時無法載入；原有圖片仍會保留。';
+    }
+  }
+
+  async function preparePostImage(file) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw Error('請選擇 JPG、PNG 或 WebP 圖片。');
+    if (file.size > 10 * 1024 * 1024) throw Error('每張原始圖片請小於 10 MB。');
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(Error('無法讀取圖片，請改用 JPG、PNG 或 WebP 檔案。'));
+        image.src = url;
+      });
+      const scale = Math.min(1, 1920 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw Error('瀏覽器無法處理圖片，請換個瀏覽器再試。');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .86));
+      if (!blob || blob.size > 5 * 1024 * 1024) throw Error('圖片處理後仍太大，請縮小圖片後再試。');
+      return { blob, localUrl: URL.createObjectURL(blob), persisted: false, path: null, uploaded: false };
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  postImageInput.addEventListener('change', async () => {
+    if (writerSaving || writerImageProcessing) return;
+    const files = [...postImageInput.files];
+    const version = writerImageVersion;
+    if (writerImages.length + files.length > 8) {
+      writeMessage.textContent = '每篇最多可放 8 張圖片，請減少選取張數。';
+      postImageInput.value = '';
+      return;
+    }
+    writerImageProcessing = true;
+    writerImageControls();
+    writeMessage.textContent = '正在處理圖片…';
+    try {
+      for (const file of files) {
+        const item = await preparePostImage(file);
+        if (version !== writerImageVersion || !writeDialog.open) { URL.revokeObjectURL(item.localUrl); return; }
+        writerImages.push(item);
+        renderWriterImages();
+      }
+      writeMessage.textContent = files.length ? '圖片已加入，可預覽或移除後再發表。' : '';
+    } catch (error) {
+      if (version === writerImageVersion) writeMessage.textContent = error.message;
+    } finally {
+      if (version === writerImageVersion) {
+        writerImageProcessing = false;
+        postImageInput.value = '';
+        renderWriterImages();
+      }
+    }
+  });
+
+  writeDialog.addEventListener('cancel', event => {
+    if (writerSaving) event.preventDefault();
+  });
+  writeDialog.addEventListener('close', () => {
+    if (!writerSaving) resetWriterImages();
+  });
+
+  async function uploadWriterImages(userId) {
+    for (let i = 0; i < writerImages.length; i++) {
+      const item = writerImages[i];
+      if (item.persisted || item.uploaded) continue;
+      if (currentUser?.id !== userId) throw Object.assign(Error('登入狀態已變更，請重新登入後發表。'), { code: 'AUTH_CHANGED' });
+      if (!item.path) {
+        const extension = item.blob.type === 'image/webp' ? 'webp' : item.blob.type === 'image/jpeg' ? 'jpg' : 'png';
+        item.path = userId + '/' + crypto.randomUUID() + '.' + extension;
+      }
+      writeMessage.textContent = '正在上傳圖片 ' + (i + 1) + ' / ' + writerImages.length + '…';
+      const { error } = await supabaseClient.storage.from('post-images').upload(item.path, item.blob, { contentType: item.blob.type, upsert: false });
+      if (error && String(error.statusCode) !== '409') throw Object.assign(Error('圖片上傳失敗，已保留文字及圖片，請稍後再試。'), { code: 'IMAGE_UPLOAD' });
+      item.uploaded = true;
+    }
+    if (currentUser?.id !== userId) throw Object.assign(Error('登入狀態已變更，請重新登入後發表。'), { code: 'AUTH_CHANGED' });
+    return writerImages.map(item => item.path);
+  }
+
+  async function appendArticleImages(article, paths, isCurrent) {
+    if (!paths?.length) return;
+    const gallery = element('div', '', 'article-image-gallery');
+    const status = element('p', '正在載入圖片…', 'discussion-message');
+    gallery.append(status);
+    article.append(gallery);
+    async function loadImages() {
+      try {
+        const { data, error } = await supabaseClient.storage.from('post-images').createSignedUrls(paths, 600);
+        if (!isCurrent()) return;
+        if (error) throw error;
+        gallery.replaceChildren();
+        for (let i = 0; i < paths.length; i++) {
+          const result = data.find(item => item.path === paths[i]);
+          if (!result?.signedUrl || result.error) throw Error('Image missing');
+          const figure = element('figure');
+          const link = element('a');
+          link.href = result.signedUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.setAttribute('aria-label', '開啟原圖 ' + (i + 1));
+          const image = element('img');
+          image.src = result.signedUrl;
+          image.alt = '文章圖片 ' + (i + 1);
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          image.referrerPolicy = 'no-referrer';
+          image.addEventListener('error', () => {
+            if (!figure.querySelector('button')) figure.append(action('重新載入圖片', loadImages));
+          });
+          link.append(image);
+          figure.append(link, element('figcaption', (i + 1) + ' / ' + paths.length + '・點圖放大'));
+          gallery.append(figure);
+        }
+      } catch {
+        if (isCurrent()) {
+          gallery.replaceChildren(element('p', '圖片暫時無法載入。', 'discussion-message'), action('重試載入圖片', loadImages));
+        }
+      }
+    }
+    await loadImages();
+  }
+
+
   function openWriterForMember(post = null) {
-    if (!requireMember()) return;
+    if (writerSaving || !requireMember()) return;
+    resetWriterImages();
     editingPost = post;
     writeForm.reset();
     const options = boards.filter(board => accessLevel >= 2 || !restrictedBoards.has(board));
@@ -1205,6 +1430,7 @@ function refreshMembership(userId) {
     writeMessage.textContent = !post && accessLevel < 2 && restrictedBoards.has(selectedCategory)
       ? '這個看板需要進階會員資格。你可以選擇一般看板發文。' : '';
     if (!writeDialog.open) writeDialog.showModal();
+    loadWriterImages(post?.image_paths || []);
   }
 
   document.getElementById('writeBtn').addEventListener('click', async () => {
@@ -1427,33 +1653,45 @@ async function loadMemberPosts() {
   }
 
 
+
   writeForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (publishBtn.disabled) return;
+    if (writerSaving || writerImageProcessing || !requireMember()) return;
     const title = writeForm.elements.title.value.trim();
     const body = writeForm.elements.body.value.trim();
     const board = writeForm.elements.board.value;
-    if (!title || !body || !board) {
-      writeMessage.textContent = '請填寫看板、標題和內文。';
+    if (!title || !board || (!body && !writerImages.length)) {
+      writeMessage.textContent = '請填寫看板、標題，並加入內文或圖片。';
       return;
     }
     const post = editingPost;
-    publishBtn.disabled = true;
+    const userId = currentUser.id;
+    writerSaving = true;
+    writerImageControls();
+    writeForm.querySelectorAll('input,textarea,select').forEach(input => { input.disabled = true; });
     writeMessage.textContent = '儲存中…';
     try {
+      const image_paths = await uploadWriterImages(userId);
+      writeMessage.textContent = '正在儲存文章…';
+      const payload = { title, body, board, image_paths };
       const { data, error } = post
-        ? await supabaseClient.from('posts').update({ title, body, board }).eq('id', post.id).select('id')
-        : await supabaseClient.from('posts').insert({ user_id: currentUser?.id, title, body, board }).select('id');
+        ? await supabaseClient.from('posts').update(payload).eq('id', post.id).select('id')
+        : await supabaseClient.from('posts').insert({ user_id: userId, ...payload }).select('id');
       if (error) throw error;
       if (!data.length) throw { code: '42501' };
+      for (const item of writerImages) item.persisted = true;
+      const removed = (post?.image_paths || []).filter(path => !image_paths.includes(path));
+      removeUnusedPostImages(removed);
     } catch (error) {
-      writeMessage.textContent = error.code === '42501' ? '目前帳號沒有這個看板的發文或編輯權限。'
-        : error.code === '23514' ? '看板可能已被刪除，請重新開啟發文視窗選擇看板。'
-        : '儲存失敗，請先重新整理確認結果。';
-      if (error.code === '23514') loadBoardLabels().catch(() => {});
+      writeMessage.textContent = error.code === '42501' ? '目前帳號沒有這個看板的發文或編輯權限，已保留文字與圖片。'
+        : error.code === '23514' ? '圖片或文章資料驗證失敗，請確認看板仍存在、圖片已完整上傳。文字與圖片已保留。'
+        : ['IMAGE_UPLOAD', 'AUTH_CHANGED'].includes(error.code) ? error.message
+        : '儲存失敗，文字與圖片已保留，請先確認文章是否已發表，再重新送出。';
       return;
     } finally {
-      publishBtn.disabled = false;
+      writerSaving = false;
+      writeForm.querySelectorAll('input,textarea,select').forEach(input => { input.disabled = false; });
+      writerImageControls();
     }
     writeDialog.close();
     showFeed();
@@ -1462,7 +1700,6 @@ async function loadMemberPosts() {
     catch { feedMessage.textContent += ' 請重新整理以載入文章。'; }
   });
 
-  
 function appendForumForm(label, buttonText, length, handler) {
     const form = element('form', '', 'dialog-form');
     const fieldLabel = element('label', label);
@@ -1762,7 +1999,7 @@ function appendForumForm(label, buttonText, length, handler) {
     forumContent.append(loading);
     try {
       const [{ data: fullPost, error }, stats] = await Promise.all([
-        supabaseClient.from('posts').select('id,user_id,title,body,board,created_at').eq('id', post.id).is('hidden_at', null).maybeSingle(),
+        supabaseClient.from('posts').select('id,user_id,title,body,board,created_at,image_paths').eq('id', post.id).is('hidden_at', null).maybeSingle(),
         fetchArticleStats([post.id])
       ]);
       if (!isCurrent()) return;
@@ -1785,6 +2022,8 @@ function appendForumForm(label, buttonText, length, handler) {
         }));
       article.append(articleMeta(post), element('h1', post.title), byline,
         element('div', post.body, 'article-content'));
+      await appendArticleImages(article, post.image_paths, isCurrent);
+      if (!isCurrent()) return;
       const reactions = element('div', '', 'article-reactions');
       reactions.setAttribute('role', 'group');
       reactions.setAttribute('aria-label', '選擇文章表情，再按一次可取消');
