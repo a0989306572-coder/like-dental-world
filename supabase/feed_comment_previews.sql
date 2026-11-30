@@ -18,7 +18,7 @@ with visible as (
 ), grouped as (
  select r.post_id,max(r.total) total,
  jsonb_agg(jsonb_build_object(
- 'id',r.id,'body',r.body,'created_at',r.created_at,'likes',r.likes,
+ 'id',r.id,'author_id',r.user_id,'body',r.body,'created_at',r.created_at,'likes',r.likes,
  'is_reply',r.parent_id is not null,'image_count',r.image_count,
  'name',coalesce(p.display_name,'匿名會員'),'avatar_url',p.avatar_url
  ) order by r.position) comments
