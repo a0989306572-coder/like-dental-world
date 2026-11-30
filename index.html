@@ -881,10 +881,10 @@
     .tooth-draw-mouth { position: relative; width: min(100%, 520px); aspect-ratio: 1.4; margin: 0 auto 14px; filter: drop-shadow(0 14px 25px #0003); }
     .tooth-mouth-art { position: absolute; inset: 0; pointer-events: none; }
     .tooth-mouth-art > svg { display: block; width: 100%; height: 100%; }
-    .tooth-choice { position: absolute; left: var(--tooth-x); top: var(--tooth-y); width: 9%; height: 23%; min-width: 24px; min-height: 38px; padding: 0; border: 0; border-radius: 12px; background: transparent; transform: translate(-50%, -50%) rotate(var(--tooth-angle)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; z-index: 1; }
+    .tooth-choice { position: absolute; left: var(--tooth-x); top: var(--tooth-y); width: var(--tooth-width, 9%); height: 21%; min-width: 24px; min-height: 38px; padding: 0; border: 0; border-radius: 12px; background: transparent; transform: translate(-50%, -50%) rotate(var(--tooth-angle)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; z-index: 1; }
     .tooth-graphic { display: block; width: 100%; height: 100%; transform-origin: 50% 45%; filter: drop-shadow(0 3px 2px #0003); }
     .tooth-graphic > svg { display: block; width: 100%; height: 100%; }
-    .tooth-choice.is-upper .tooth-graphic > svg { transform: rotate(180deg); }
+    .tooth-choice.is-lower .tooth-graphic > svg { transform: rotate(180deg); }
     .tooth-choice:not(:disabled):hover .tooth-graphic { transform: translateY(-4px) scale(1.1); filter: drop-shadow(0 0 7px #b8d2fabb); }
     .tooth-choice:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; background: #75a7f433; }
     .tooth-choice:disabled { cursor: default; opacity: 1; }
@@ -3840,18 +3840,34 @@ function editProfile(userId, name, profileData) {
     mouth.setAttribute('aria-label', '張嘴的口腔，請選一顆牙齒抽卡');
     const illustration = element('div', '', 'tooth-mouth-art');
     illustration.setAttribute('aria-hidden', 'true');
-    illustration.innerHTML = '<svg viewBox="0 0 560 400" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="mouthLip" x2="0" y2="1"><stop stop-color="#df9aab"/><stop offset="1" stop-color="#ac5e7b"/></linearGradient><radialGradient id="mouthInside"><stop stop-color="#49283e"/><stop offset="1" stop-color="#241c32"/></radialGradient></defs><path d="M20 195C20 76 132 20 280 36C428 20 540 76 540 195C540 326 427 382 280 364C133 382 20 326 20 195Z" fill="url(#mouthLip)"/><path d="M50 195C50 100 140 66 280 78C420 66 510 100 510 195C510 285 418 329 280 320C142 329 50 285 50 195Z" fill="url(#mouthInside)"/><path d="M65 167C82 90 171 83 280 96C389 83 478 90 495 167L470 181C441 124 366 123 280 132C194 123 119 124 90 181Z" fill="#b96d87"/><path d="M65 233C87 304 176 322 280 306C384 322 473 304 495 233L468 221C438 273 364 282 280 270C196 282 122 273 92 221Z" fill="#b96d87"/><path d="M164 279C170 222 221 208 280 221C339 208 390 222 396 279C356 308 204 308 164 279Z" fill="#9e607d"/><path d="M280 228V270" stroke="#7c4868" stroke-width="4" stroke-linecap="round"/><path d="M83 81C123 51 167 47 206 51" fill="none" stroke="#f5c2cc" stroke-opacity=".65" stroke-width="8" stroke-linecap="round"/><ellipse cx="32" cy="206" rx="11" ry="22" fill="#f0aec0" fill-opacity=".5"/><ellipse cx="528" cy="206" rx="11" ry="22" fill="#f0aec0" fill-opacity=".5"/></svg>';
+    illustration.innerHTML = "<svg viewBox=\"0 0 560 400\" xmlns=\"http://www.w3.org/2000/svg\" focusable=\"false\"><defs><linearGradient id=\"mouthLip\" x2=\"0\" y2=\"1\"><stop stop-color=\"#e9a7b3\"/><stop offset=\".5\" stop-color=\"#c7758b\"/><stop offset=\"1\" stop-color=\"#a45672\"/></linearGradient><radialGradient id=\"mouthInside\"><stop stop-color=\"#180f25\"/><stop offset=\".65\" stop-color=\"#352036\"/><stop offset=\"1\" stop-color=\"#69394e\"/></radialGradient><linearGradient id=\"mouthPalate\" x2=\"0\" y2=\"1\"><stop stop-color=\"#ba7185\"/><stop offset=\"1\" stop-color=\"#754055\"/></linearGradient><linearGradient id=\"mouthTongue\" x2=\"0\" y2=\"1\"><stop stop-color=\"#d98d9e\"/><stop offset=\"1\" stop-color=\"#a15b78\"/></linearGradient></defs><path d=\"M20 195C20 76 132 20 280 36C428 20 540 76 540 195C540 326 427 382 280 364C133 382 20 326 20 195Z\" fill=\"url(#mouthLip)\"/><path d=\"M50 195C50 100 140 66 280 78C420 66 510 100 510 195C510 285 418 329 280 320C142 329 50 285 50 195Z\" fill=\"url(#mouthInside)\"/><path d=\"M111 149C136 98 205 84 280 91C355 84 424 98 449 149C407 143 376 145 350 164C333 180 322 194 310 192C297 189 300 161 280 159C260 161 263 189 250 192C238 194 227 180 210 164C184 145 153 143 111 149Z\" fill=\"url(#mouthPalate)\"/><path d=\"M161 126C205 106 246 107 280 112C314 107 355 106 399 126M181 138C217 122 248 123 280 128C312 123 343 122 379 138\" fill=\"none\" stroke=\"#e3a0ac\" stroke-opacity=\".28\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M266 151C269 166 266 180 264 188C260 209 271 221 280 221C289 221 300 209 296 188C294 180 291 166 294 151Z\" fill=\"#cf8196\" stroke=\"#9c536c\" stroke-width=\"2\"/><path d=\"M278 171C275 185 274 198 278 205\" fill=\"none\" stroke=\"#f1b2bc\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".65\"/><path d=\"M108 172C127 181 131 205 121 226M452 172C433 181 429 205 439 226\" fill=\"none\" stroke=\"#9b5972\" stroke-width=\"12\" stroke-linecap=\"round\" opacity=\".5\"/><path d=\"M65 167C82 90 171 77 280 90C389 77 478 90 495 167L476 186C443 126 366 121 280 130C194 121 117 126 84 186Z\" fill=\"#be778b\"/><path d=\"M65 233C87 304 176 322 280 306C384 322 473 304 495 233L468 221C438 273 364 282 280 270C196 282 122 273 92 221Z\" fill=\"#b96d87\"/><path d=\"M159 282C163 250 194 232 231 232C255 232 269 240 280 243C291 240 305 232 329 232C366 232 397 250 401 282C373 316 187 316 159 282Z\" fill=\"url(#mouthTongue)\"/><path d=\"M280 248C277 258 278 276 280 286\" fill=\"none\" stroke=\"#9d5672\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M191 268C205 254 224 250 241 253M319 253C336 250 355 254 369 268\" fill=\"none\" stroke=\"#f1adba\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".4\"/><path d=\"M83 81C123 51 167 47 206 51\" fill=\"none\" stroke=\"#f5c2cc\" stroke-opacity=\".65\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M121 325C172 350 226 351 261 348\" fill=\"none\" stroke=\"#e7a2b4\" stroke-opacity=\".35\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse cx=\"32\" cy=\"206\" rx=\"11\" ry=\"22\" fill=\"#f0aec0\" fill-opacity=\".5\"/><ellipse cx=\"528\" cy=\"206\" rx=\"11\" ry=\"22\" fill=\"#f0aec0\" fill-opacity=\".5\"/></svg>";
     mouth.append(illustration);
-    const toothSvg = '<svg viewBox="0 0 52 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M26 9C16 3 5 8 5 22C5 34 10 42 12 58C13 70 18 73 22 59L26 43L30 59C34 73 39 70 40 58C42 42 47 34 47 22C47 8 36 3 26 9Z" fill="#fff7e7" stroke="#dec9b6" stroke-width="2"/><path d="M12 20C12 13 17 12 21 13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M25 13L29 16" stroke="#e4d3c1" stroke-width="2" stroke-linecap="round"/></svg>';
-    const xs = [17, 26, 35, 44, 56, 65, 74, 83];
-    const ys = [39, 31, 27, 25, 25, 27, 31, 39];
-    const angles = [-23, -16, -9, -3, 3, 9, 16, 23];
+    // Visible crowns: incisors have cutting edges, canines a single cusp, back teeth multiple cusps.
+    const toothCrowns = {
+      central: '<path d="M9 12Q26 7 43 12L45 49Q45 59 38 60L14 60Q7 59 7 49Z" fill="#fff7e7" stroke="#d7c1a9" stroke-width="2"/><path d="M14 52Q26 54 38 52" fill="none" stroke="#e1d0bc" stroke-width="1.5"/>',
+      lateral: '<path d="M12 13Q26 7 40 13L42 46Q42 58 35 60L17 60Q10 58 10 48Z" fill="#fff7e7" stroke="#d7c1a9" stroke-width="2"/><path d="M17 53Q26 55 35 53" fill="none" stroke="#e1d0bc" stroke-width="1.5"/>',
+      canine: '<path d="M13 13Q26 7 39 13L42 38Q41 48 33 57L26 64L19 57Q11 48 10 38Z" fill="#fff7e7" stroke="#d7c1a9" stroke-width="2"/><path d="M26 25L26 54" stroke="#e7d7c2" stroke-width="2" stroke-linecap="round"/>',
+      premolar: '<path d="M9 14Q26 8 43 14L45 42Q45 56 37 59Q30 62 26 55Q22 62 15 59Q7 56 7 42Z" fill="#fff7e7" stroke="#d7c1a9" stroke-width="2"/><path d="M26 32L26 51M18 47L26 43L34 47" fill="none" stroke="#dac5af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+      molar: '<path d="M6 15Q14 8 26 13Q38 8 46 15L48 42Q49 54 41 59Q34 63 29 57Q25 64 20 58Q12 63 6 55Q2 50 4 40Z" fill="#fff7e7" stroke="#d7c1a9" stroke-width="2"/><path d="M26 29L26 52M14 43L25 39L38 44M16 51L25 47L35 52" fill="none" stroke="#d7c1a9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    };
+    function crownSvg(type) {
+      return '<svg viewBox="0 0 52 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + toothCrowns[type] + '<path d="M14 20L13 36" stroke="#fff" stroke-opacity=".85" stroke-width="4" stroke-linecap="round"/></svg>';
+    }
+    const toothSvg = crownSvg('molar');
+    const xs = [16, 23, 31, 39, 46, 54, 61, 69, 77, 84];
+    const ys = [44, 35, 29, 26, 25, 25, 26, 29, 35, 44];
+    const angles = [-38, -26, -17, -8, -2, 2, 8, 17, 26, 38];
+    const types = ['molar', 'premolar', 'canine', 'lateral', 'central', 'central', 'lateral', 'canine', 'premolar', 'molar'];
+    const toothNames = { central: '正中門牙', lateral: '側門牙', canine: '犬齒', premolar: '小臼齒', molar: '大臼齒' };
     const teeth = [];
     for (const upper of [true, false]) {
       for (let i = 0; i < xs.length; i++) {
         const tooth = element('button', '', 'tooth-choice' + (upper ? ' is-upper' : ' is-lower'));
         tooth.type = 'button';
-        const label = (upper ? '上排' : '下排') + '第 ' + (i + 1) + ' 顆牙齒';
+        const type = types[i];
+        const label = (upper ? '上排' : '下排') + toothNames[type] + '（第 ' + (i + 1) + ' 顆）';
+        tooth.dataset.toothType = type;
+        tooth.style.setProperty('--tooth-width', (type === 'molar' ? 10 : type === 'premolar' ? 8.5 : type === 'canine' ? 7.5 : type === 'lateral' ? 7.4 : 8.2) + '%');
         tooth.setAttribute('aria-label', label + '，點選揭曉今日卡片');
         tooth.title = label;
         tooth.style.setProperty('--tooth-x', xs[i] + '%');
@@ -3859,7 +3875,7 @@ function editProfile(userId, name, profileData) {
         tooth.style.setProperty('--tooth-angle', (upper ? angles[i] : -angles[i]) + 'deg');
         tooth.style.setProperty('--tooth-tug', upper ? '20px' : '-20px');
         const graphic = element('span', '', 'tooth-graphic');
-        graphic.innerHTML = toothSvg;
+        graphic.innerHTML = crownSvg(type);
         tooth.append(graphic);
         tooth.addEventListener('click', () => chooseTooth(tooth, graphic));
         teeth.push(tooth);
