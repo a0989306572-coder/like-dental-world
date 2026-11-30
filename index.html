@@ -1298,6 +1298,8 @@
     .article-meta .article-board-link { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; border-radius: 8px; text-align: left; }
     .article-meta .article-board-link:hover { background: var(--board-soft, var(--accent-soft)); }
 
+    .writer-board-hint { margin: -10px 0 0; }
+    .writer-board-hint[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -1338,7 +1340,8 @@
       <button type="button" class="btn btn-light" id="writerBack">‹ 返回上一頁</button>
     </div>
     <form class="dialog-form" id="writeForm">
-      <label>看板 <select name="board" required></select></label>
+      <label>看板 <select name="board" required aria-describedby="writerBoardHint"></select></label>
+      <p id="writerBoardHint" class="small-note writer-board-hint" hidden></p>
       <label>標題 <input name="title" maxlength="160" required></label>
       <label>內文 <textarea name="body" rows="8" maxlength="20000" placeholder="分享你的想法，也可以搭配圖片"></textarea></label>
       <div class="post-image-picker">
@@ -2684,24 +2687,36 @@ function refreshMembership(userId) {
     return root;
   }
 
+  function canPostToBoard(key) {
+    return boards.includes(key) && accessLevel >= 1 && (accessLevel >= 2 || !restrictedBoards.has(key));
+  }
+
+  function writerBoardChoices() {
+    return boards.map(key => ({ key, label: boardLabel(key), disabled: !canPostToBoard(key) }));
+  }
+
   async function openWriterForMember(post = null) {
     if (writerOpening || writerSaving || writerIsOpen() || !requireMember()) return;
     const ownerId = currentUser.id;
     writerOpening = true;
     let draft;
     try {
-      draft = post ? null : await writerDraftStore('readonly', store => store.get(ownerId));
+      const results = await Promise.all([
+        loadBoardLabels(),
+        post ? null : writerDraftStore('readonly', store => store.get(ownerId))
+      ]);
+      draft = results[1];
     } catch {
       const status = !articlePage.hidden ? articlePageMessage : navPage.hidden ? feedMessage : navPage.querySelector('[role="status"]');
-      if (status) status.textContent = '無法讀取草稿，請確認瀏覽器允許儲存資料後再試。';
+      if (status) status.textContent = '無法載入看板或草稿，請檢查連線及瀏覽器儲存設定後再試；原草稿仍會保留。';
       writerOpening = false;
       return;
     }
     if (currentUser?.id !== ownerId) { writerOpening = false; return; }
     post = draft?.post || post;
-    const options = boards.filter(board => accessLevel >= 2 || !restrictedBoards.has(board));
-    if (post && !boards.includes(post.board)) options.unshift(post.board);
-    if (!options.length) {
+    const choices = writerBoardChoices();
+    const allowedBoards = choices.filter(choice => !choice.disabled).map(choice => choice.key);
+    if (!allowedBoards.length) {
       feedMessage.textContent = '目前沒有可發文的看板。';
       writerOpening = false;
       return;
@@ -2712,9 +2727,16 @@ function refreshMembership(userId) {
     writerReturn = { homeHidden: homeView.hidden, navHidden: navPage.hidden, articleHidden: articlePage.hidden,
       title: document.title, scroll: window.scrollY, hash: location.hash === '#write' ? '' : location.hash, state: history.state };
     writeForm.reset();
-    writeForm.elements.board.replaceChildren(...options.map(board => new Option(boardLabel(board), board)));
+    writeForm.elements.board.replaceChildren(...choices.map(choice => {
+      const option = new Option(choice.label + (choice.disabled ? '（需進階會員）' : ''), choice.key);
+      option.disabled = choice.disabled;
+      return option;
+    }));
+    const boardHint = document.getElementById('writerBoardHint');
+    boardHint.hidden = !choices.some(choice => choice.disabled);
+    boardHint.textContent = boardHint.hidden ? '' : '「' + choices.filter(choice => choice.disabled).map(choice => choice.label).join('、') + '」需進階會員資格，其他看板可正常發文。';
     const board = draft?.board || post?.board || selectedCategory;
-    writeForm.elements.board.value = options.includes(board) ? board : options[0];
+    writeForm.elements.board.value = allowedBoards.includes(board) ? board : allowedBoards[0];
     writeForm.elements.title.value = draft?.title ?? post?.title ?? '';
     writeForm.elements.body.value = draft?.body ?? post?.body ?? '';
     document.getElementById('writeTitle').textContent = post ? '編輯文章' : '發表文章';
@@ -2723,7 +2745,7 @@ function refreshMembership(userId) {
     writeMessage.textContent = draft ? '已恢復上次儲存的草稿。'
       : !post && accessLevel < 2 && restrictedBoards.has(selectedCategory)
         ? '這個看板需要進階會員資格。你可以選擇一般看板發文。' : '';
-    if (draft && !options.includes(draft.board)) writeMessage.textContent += ' 原看板目前無法使用，請重新選擇。';
+    if (draft && !allowedBoards.includes(draft.board)) writeMessage.textContent += ' 原看板目前無法使用，請重新選擇。';
     if (authDialog.open) authDialog.close();
     if (forumDialog.open) forumDialog.close();
     homeView.hidden = navPage.hidden = articlePage.hidden = true;
@@ -3272,6 +3294,10 @@ async function loadMemberPosts() {
     const title = writeForm.elements.title.value.trim();
     const body = writeForm.elements.body.value.trim();
     const board = writeForm.elements.board.value;
+    if (!canPostToBoard(board)) {
+      writeMessage.textContent = boards.includes(board) ? '這個看板需要進階會員資格，請改選其他看板。' : '這個看板已停用，請重新開啟發文頁選擇看板。';
+      return;
+    }
     if (!title || !board || (!body && !writerImages.length)) {
       writeMessage.textContent = '請填寫看板、標題，並加入內文或圖片。';
       return;
