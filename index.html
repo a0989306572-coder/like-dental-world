@@ -1563,19 +1563,21 @@
   // The legacy action key "follow" now represents a private saved article.
   function paintBookmarkButton(button) {
     const saved = memberActions.has(button.dataset.bookmarkId + ':follow');
-    button.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="' + (saved ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/></svg>';
+    if (button.dataset.bookmarkMode === 'text') button.textContent = saved ? '已收藏' : '收藏文章';
+    else button.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="' + (saved ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/></svg>';
     button.setAttribute('aria-pressed', String(saved));
     button.setAttribute('aria-label', (saved ? '取消收藏：' : '收藏文章：') + button.dataset.bookmarkTitle);
     button.title = saved ? '取消收藏' : '收藏';
   }
 
-  function bookmarkButton(post) {
+  function bookmarkButton(post, textMode = false) {
     const button = action('', async () => {
       if (memberActions.has(post.id + ':follow') && !confirm('確定取消收藏「' + post.title + '」？')) return;
       await changeAction(post.id, 'follow', button, null);
       document.querySelectorAll('[data-bookmark-id]').forEach(paintBookmarkButton);
     });
-    button.classList.add('bookmark-toggle');
+    if (!textMode) button.classList.add('bookmark-toggle');
+    button.dataset.bookmarkMode = textMode ? 'text' : 'icon';
     button.dataset.bookmarkId = post.id;
     button.dataset.bookmarkTitle = post.title;
     paintBookmarkButton(button);
@@ -3093,7 +3095,7 @@ function appendForumForm(label, buttonText, length, handler) {
       }
       renderReactions();
       const tools = element('div', '', 'article-tools');
-      tools.append(bookmarkButton(post));
+      tools.append(bookmarkButton(post, true));
       if (accessLevel >= 1) tools.append(action('檢舉', () => showReport(post)));
       if (accessLevel >= 1 && post.user_id === currentUser?.id && (accessLevel >= 2 || !restrictedBoards.has(post.board))) {
         tools.append(action('編輯文章', () => { forumDialog.close(); openWriterForMember(post); }));
