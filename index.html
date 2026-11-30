@@ -922,6 +922,23 @@
       .tooth-choice:not(:disabled):hover .tooth-graphic { transform: none; }
     }
 
+
+    .content-url { color: var(--blue); text-decoration: underline; overflow-wrap: anywhere; }
+    .content-previews { display: grid; gap: 12px; margin: 16px 0; min-width: 0; }
+    .external-preview { min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface-inset); }
+    .external-preview-link { display: grid; gap: 4px; padding: 12px 14px; }
+    .external-preview-link:hover { background: var(--surface-hover); }
+    .external-preview-title { color: var(--accent-text); font-weight: 700; font-size: 14px; }
+    .external-preview-address { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .youtube-preview { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; background: #080d15; overflow: hidden; }
+    .youtube-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .youtube-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 68px; height: 48px; border-radius: 13px; background: #f00; color: #fff; font-size: 26px; padding-left: 3px; box-shadow: 0 3px 18px #0006; }
+    .youtube-preview:hover .youtube-play { transform: translate(-50%, -50%) scale(1.08); }
+    .youtube-frame { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; }
+    .discussion-comment > .content-previews { margin-left: 42px; }
+    .discussion-thread .discussion-comment > .content-previews { margin-left: 0; }
+    .youtube-thumbnail-play { position: absolute; inset: 0; display: grid; place-items: center; color: white; text-shadow: 0 2px 8px black; font-size: 25px; background: #0002; }
+    .external-preview a:focus-visible, .youtube-preview:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
   </style>
 </head>
 <body>
@@ -2030,6 +2047,109 @@ function refreshMembership(userId) {
     }
   }
 
+  function contentLinks(text) {
+    const matches = [];
+    for (const match of String(text || '').matchAll(/https?:\/\/[^\s<>"\u3000]+/gi)) {
+      let raw = match[0].replace(/[.,!?;:\u3002\uff0c\uff01\uff1f\uff1b\uff1a\u3001\u300d\u300f\u3011]+$/u, '');
+      while (raw.endsWith(')') && (raw.match(/\)/g) || []).length > (raw.match(/\(/g) || []).length) raw = raw.slice(0, -1);
+      try {
+        const url = new URL(raw);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+        matches.push({ start: match.index, raw, url });
+      } catch { /* Keep malformed links as plain text. */ }
+    }
+    return matches;
+  }
+
+  function youtubeVideo(url) {
+    const host = url.hostname.toLowerCase();
+    let id;
+    if (host === 'youtu.be') id = url.pathname.slice(1);
+    else if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)) {
+      if (url.pathname === '/watch') id = url.searchParams.get('v');
+      else id = url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)\/?$/)?.[1];
+    }
+    if (!id || !/^[\w-]{11}$/.test(id)) return null;
+    const value = url.searchParams.get('t') || url.searchParams.get('start') || '';
+    let start = 0;
+    if (/^\d+$/.test(value)) start = Number(value);
+    else if (/^(?:\d+h)?(?:\d+m)?(?:\d+s)?$/.test(value)) {
+      start = Number(value.match(/(\d+)h/)?.[1] || 0) * 3600
+        + Number(value.match(/(\d+)m/)?.[1] || 0) * 60 + Number(value.match(/(\d+)s/)?.[1] || 0);
+    }
+    return { id, start: Number.isSafeInteger(start) && start <= 604800 ? start : 0 };
+  }
+
+  function linkedContent(text, className) {
+    const root = element('div', '', className);
+    const body = String(text || '');
+    let cursor = 0;
+    for (const link of contentLinks(body)) {
+      root.append(document.createTextNode(body.slice(cursor, link.start)));
+      const anchor = element('a', link.raw, 'content-url');
+      anchor.href = link.url.href;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      root.append(anchor);
+      cursor = link.start + link.raw.length;
+    }
+    root.append(document.createTextNode(body.slice(cursor)));
+    return root;
+  }
+
+  function appendContentPreviews(parent, text) {
+    const links = [];
+    const seen = new Set();
+    for (const link of contentLinks(text)) {
+      const video = youtubeVideo(link.url);
+      const key = video ? 'youtube:' + video.id : link.url.href;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      links.push({ ...link, video });
+      if (links.length === 3) break;
+    }
+    if (!links.length) return;
+    const group = element('div', '', 'content-previews');
+    for (const link of links) {
+      const card = element('section', '', 'external-preview');
+      if (link.video) {
+        const play = element('button', '', 'youtube-preview');
+        play.type = 'button';
+        play.setAttribute('aria-label', '播放 YouTube 影片');
+        const image = element('img');
+        image.src = 'https://i.ytimg.com/vi/' + link.video.id + '/hqdefault.jpg';
+        image.alt = 'YouTube 影片預覽';
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        image.addEventListener('error', () => image.remove());
+        play.append(image, element('span', '▶', 'youtube-play'));
+        play.addEventListener('click', () => {
+          const frame = element('iframe');
+          const params = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
+          if (link.video.start) params.set('start', String(link.video.start));
+          frame.src = 'https://www.youtube-nocookie.com/embed/' + link.video.id + '?' + params;
+          frame.title = 'YouTube 影片播放器';
+          frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+          frame.allowFullscreen = true;
+          frame.referrerPolicy = 'strict-origin-when-cross-origin';
+          frame.className = 'youtube-frame';
+          play.replaceWith(frame);
+          frame.focus();
+        }, { once: true });
+        card.append(play);
+      }
+      const anchor = element('a', '', 'external-preview-link');
+      anchor.href = link.url.href;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.append(element('span', link.video ? 'YouTube 影片・在 YouTube 開啟 ↗' : link.url.hostname + ' ↗', 'external-preview-title'),
+        element('span', link.url.href, 'external-preview-address'));
+      card.append(anchor);
+      group.append(card);
+    }
+    parent.append(group);
+  }
+
   function renderPost(post) {
     const article = element('article', '', 'post member-post article-preview');
     article.id = 'post-' + post.id;
@@ -2057,6 +2177,22 @@ function refreshMembership(userId) {
       thumbnail.append(element('span', '圖片載入中…', 'article-thumbnail-placeholder'));
       if (post.image_paths.length > 1) thumbnail.append(element('span', String(post.image_paths.length) + ' 張', 'article-thumbnail-count'));
       layout.append(thumbnail);
+    }
+    if (!post.image_paths?.length) {
+      const video = contentLinks(post.body).map(link => youtubeVideo(link.url)).find(Boolean);
+      if (video) {
+        const thumbnail = action('', () => openPost(post));
+        thumbnail.className = 'article-thumbnail youtube-thumbnail';
+        thumbnail.setAttribute('aria-label', '查看「' + post.title + '」的 YouTube 影片');
+        const image = element('img');
+        image.src = 'https://i.ytimg.com/vi/' + video.id + '/hqdefault.jpg';
+        image.alt = 'YouTube 影片縮圖';
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        image.addEventListener('error', () => image.remove());
+        thumbnail.append(image, element('span', '▶', 'youtube-thumbnail-play'));
+        layout.append(thumbnail);
+      }
     }
     article.append(articleMeta(post), layout);
     article.addEventListener('click', event => {
@@ -2544,7 +2680,8 @@ function appendForumForm(label, buttonText, length, handler) {
           openProfilePage(post.user_id);
         }));
       article.append(articleMeta(post), element('h1', post.title), byline,
-        element('div', post.body, 'article-content'));
+        linkedContent(post.body, 'article-content'));
+      appendContentPreviews(article, post.body);
       await appendArticleImages(article, post.image_paths, isCurrent);
       if (!isCurrent()) return;
       const reactions = element('div', '', 'article-reactions');
@@ -2767,6 +2904,9 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   forumDialog.addEventListener('close', disposeCommentAttachments);
+  forumDialog.addEventListener('close', () => {
+    forumDialog.querySelectorAll('.youtube-frame').forEach(frame => frame.remove());
+  });
 
   async function loadDiscussion(post, container, isCurrent, focusCommentId = null) {
     const heading = element('h2', '留言討論');
@@ -2882,7 +3022,10 @@ function appendForumForm(label, buttonText, length, handler) {
         const target = records.find(item => item.id === comment.parent_id);
         node.append(element('p', '回覆 ' + (target ? profiles.get(target.user_id)?.display_name || '匿名會員' : '先前留言'), 'discussion-reply-to'));
       }
-      if (comment.body) node.append(element('p', comment.body, 'discussion-body'));
+      if (comment.body) {
+        node.append(linkedContent(comment.body, 'discussion-body'));
+        appendContentPreviews(node, comment.body);
+      }
       if (comment.image_paths?.length) appendArticleImages(node, comment.image_paths, isCurrent, 'comment-images', true);
       const controls = element('div', '', 'discussion-actions');
       let liking = false;
