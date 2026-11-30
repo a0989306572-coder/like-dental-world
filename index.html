@@ -1238,6 +1238,46 @@
       .topbar .search { grid-column: 1 / -1; grid-row: 2; width: 100%; }
     }
 
+
+    .dm-chat { overflow: visible; }
+    .dm-compose { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+    .dm-compose-row { display: flex; align-items: flex-end; gap: 7px; min-width: 0; }
+    .dm-compose-row > .dm-input-label { flex: 1; min-width: 0; }
+    .dm-compose-row textarea { min-height: 44px; height: 44px; max-height: 120px; resize: none; padding: 10px 12px; border-radius: 16px; }
+    .dm-compose-row > button, .dm-compose-row .emoji-toggle { min-width: 40px; height: 44px; padding: 8px; border-radius: 12px; flex: none; }
+    .dm-compose-row .emoji-toggle, .dm-compose-row .comment-image-trigger { font-size: 23px; line-height: 1; background: transparent; }
+    .dm-compose-row > .btn-primary { padding: 8px 12px; }
+    .dm-compose .emoji-toolbar { margin: 0; flex: none; }
+    .dm-compose .emoji-panel { top: auto; bottom: calc(100% + 8px); left: 0; width: min(350px, calc(100vw - 72px)); max-height: min(420px, 65dvh); overflow: auto; z-index: 30; }
+    .dm-compose-status { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+    .dm-compose-status:empty { display: none; }
+    .dm-attachments { margin: 0; padding: 0; border: 0; }
+    .dm-attachments .post-image-previews { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+    .dm-attachments .post-image-tile { width: 68px; height: 68px; min-height: 0; flex: none; border-radius: 10px; }
+    .dm-attachments .post-image-tile img { width: 100%; height: 100%; object-fit: cover; }
+    .dm-attachments .post-image-label { display: none; }
+    .dm-attachments .post-image-remove { font-size: 10px; padding: 3px 5px; }
+    .dm-image-gallery { width: min(280px, 100%); }
+    .dm-image-gallery .article-image-gallery { margin: 0; gap: 5px; }
+    .dm-image-gallery figure { border-radius: 12px; overflow: hidden; margin: 0; }
+    .dm-image-gallery img { display: block; width: 100%; height: 170px; object-fit: cover; }
+    .dm-image-gallery figcaption { display: none; }
+    @media(max-width:650px) {
+      .dm-compose { padding: 9px; }
+      .dm-compose-row { gap: 4px; }
+      .dm-compose-row > button, .dm-compose-row .emoji-toggle { min-width: 34px; width: 34px; padding: 5px; }
+      .dm-compose-row > .btn-primary { width: auto; padding: 8px 10px; font-size: 13px; }
+      .dm-image-gallery { width: min(230px, 100%); }
+    }
+
+
+    .dm-compose-row .comment-image-trigger { position: relative; display: grid; place-items: center; }
+    .dm-compose-row .comment-image-trigger svg { width: 22px; height: 22px; }
+    .dm-photo-count { position: absolute; top: 0; right: 0; min-width: 15px; line-height: 15px; border-radius: 99px; background: var(--blue); color: var(--bg); font-size: 10px; font-weight: 800; }
+
+    .dm-image-gallery { width: 260px; max-width: 100%; }
+    .dm-image-gallery .article-image-gallery:has(> figure:only-child) { grid-template-columns: minmax(0, 1fr); }
+    .dm-image-gallery .article-image-gallery:has(> figure:only-child) img { height: 190px; }
 </style>
 </head>
 <body>
@@ -3471,7 +3511,14 @@ function appendForumForm(label, buttonText, length, handler) {
     return section;
   }
 
+  let dmComposerDispose = null;
+  function disposeDmComposer() {
+    dmComposerDispose?.();
+    dmComposerDispose = null;
+  }
+
   function openNavPage(id, title) {
+    disposeDmComposer();
     leaveArticlePage();
     activeNav = id;
     homeView.hidden = true;
@@ -3486,6 +3533,7 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function showFeed(board = '全部', nav = 'homeNav') {
+    disposeDmComposer();
     leaveArticlePage();
     activeNav = nav;
     navPage.hidden = true;
@@ -5327,7 +5375,7 @@ function editProfile(userId, name, profileData) {
   let dmBadgeVersion = 0;
 
   async function dmCall(actionName, params = {}) {
-    const { data, error } = await supabaseClient.rpc('forum_direct_chat', { action_name: actionName, ...params });
+    const { data, error } = await supabaseClient.rpc('forum_direct_chat_media', { action_name: actionName, ...params });
     if (error) throw error;
     return data;
   }
@@ -5386,6 +5434,136 @@ function editProfile(userId, name, profileData) {
     } catch { /* The unread badge does not block navigation. */ }
   }
 
+  function createDmAttachments(ownerId, pairId, isCurrent, onState, onMessage) {
+    const root = element('div', '', 'comment-attachments dm-attachments');
+    const trigger = element('button', '▧', 'btn btn-light comment-image-trigger');
+    trigger.type = 'button';
+    trigger.title = '最多 4 張 JPG、PNG、WebP，每張原始檔限 10 MB；可只傳圖片。';
+    trigger.setAttribute('aria-label', '加入圖片，最多 4 張');
+    const fileInput = element('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/jpeg,image/png,image/webp';
+    fileInput.multiple = true;
+    fileInput.hidden = true;
+    fileInput.setAttribute('aria-label', '選擇私訊圖片');
+    trigger.addEventListener('click', () => { if (!locked && !processing && !disposed) fileInput.click(); });
+    const previews = element('div', '', 'post-image-previews');
+    root.append(fileInput, previews);
+    let items = [];
+    let processing = false;
+    let locked = false;
+    let disposed = false;
+    let generation = 0;
+    async function removeDrafts(paths) {
+      if (!paths.length) return;
+      try { await supabaseClient.storage.from('dm-images').remove(paths); } catch { /* Retryable draft cleanup. */ }
+    }
+    function render() {
+      previews.replaceChildren();
+      fileInput.disabled = locked || processing || disposed;
+      trigger.disabled = fileInput.disabled;
+      trigger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>';
+      if (items.length) trigger.append(element('span', String(items.length), 'dm-photo-count'));
+      root.hidden = items.length === 0;
+      items.forEach((item, index) => {
+        const tile = element('div', '', 'post-image-tile');
+        const image = element('img');
+        image.src = item.localUrl;
+        image.alt = '私訊待上傳圖片 ' + (index + 1);
+        const remove = action('移除', () => {
+          if (locked || processing || disposed) return;
+          items = items.filter(value => value !== item);
+          URL.revokeObjectURL(item.localUrl);
+          if (item.path) removeDrafts([item.path]);
+          render();
+          onState();
+        });
+        remove.className = 'post-image-remove';
+        remove.disabled = locked || processing || disposed;
+        remove.setAttribute('aria-label', '移除私訊圖片 ' + (index + 1));
+        tile.append(image, element('span', '圖片 ' + (index + 1), 'post-image-label'), remove);
+        previews.append(tile);
+      });
+    }
+    const controller = {
+      root, trigger, get count() { return items.length; }, get signature() { return items.map(item => item.localUrl).join('|'); }, get processing() { return processing; },
+      lock(value) { locked = value; render(); },
+      clear(saved = false) {
+        generation++;
+        const previous = items;
+        items = [];
+        for (const item of previous) URL.revokeObjectURL(item.localUrl);
+        if (!saved) removeDrafts(previous.map(item => item.path).filter(Boolean));
+        fileInput.value = '';
+        render();
+      },
+      dispose() {
+        disposed = true;
+        commentAttachmentControllers.delete(controller);
+        // An in-flight upload checks disposed after it settles and cleans up its object.
+        if (!locked) controller.clear();
+      },
+      async upload(requestId) {
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (!isCurrent() || currentUser?.id !== ownerId || disposed) throw Error('登入或對話狀態已變更。');
+          const prefix = ownerId + '/' + pairId + '/' + requestId + '/';
+          if (item.path && !item.path.startsWith(prefix)) { await removeDrafts([item.path]); item.path = null; item.uploaded = false; }
+          if (item.uploaded) continue;
+          if (!item.path) {
+            const extension = item.blob.type === 'image/webp' ? 'webp' : item.blob.type === 'image/jpeg' ? 'jpg' : 'png';
+            item.path = ownerId + '/' + pairId + '/' + requestId + '/' + crypto.randomUUID() + '.' + extension;
+          }
+          onMessage('正在上傳私訊圖片 ' + (i + 1) + ' / ' + items.length + '…');
+          const { error } = await supabaseClient.storage.from('dm-images')
+            .upload(item.path, item.blob, { contentType: item.blob.type, upsert: false });
+          if (error && String(error.statusCode) !== '409') throw Error('圖片上傳失敗，文字與圖片已保留，請稍後再試。');
+          item.uploaded = true;
+        }
+        if (!isCurrent() || currentUser?.id !== ownerId || disposed) throw Error('登入或對話狀態已變更。');
+        return items.map(item => item.path);
+      },
+      finish() {
+        locked = false;
+        if (disposed || !isCurrent()) controller.clear();
+        else render();
+      }
+    };
+    fileInput.addEventListener('change', async () => {
+      if (processing || locked || disposed) return;
+      const files = [...fileInput.files];
+      if (items.length + files.length > 4) {
+        onMessage('每則私訊最多可加入 4 張圖片。');
+        fileInput.value = '';
+        return;
+      }
+      const version = generation;
+      processing = true;
+      render();
+      onState();
+      onMessage('正在處理私訊圖片…');
+      try {
+        for (const file of files) {
+          const item = await preparePostImage(file);
+          if (version !== generation || disposed || !isCurrent()) { URL.revokeObjectURL(item.localUrl); return; }
+          items.push(item);
+          render();
+        }
+        onMessage(files.length ? '圖片已加入，可預覽或移除後再送出。' : '');
+      } catch (error) {
+        if (!disposed && isCurrent()) onMessage(error.message);
+      } finally {
+        processing = false;
+        fileInput.value = '';
+        if (!disposed && isCurrent()) { render(); onState(); }
+      }
+    });
+    render();
+    commentAttachmentControllers.add(controller);
+    return controller;
+  }
+
+
   async function openMessagesPage(pairId = null) {
     const version = ++dmPageVersion;
     dmPairId = pairId;
@@ -5397,7 +5575,7 @@ function editProfile(userId, name, profileData) {
     }
     const userId = currentUser.id;
     const status = page.querySelector('[role="status"]');
-    const isCurrent = () => version === dmPageVersion && activeNav === 'messagesNav' && currentUser?.id === userId;
+    const isCurrent = () => version === dmPageVersion && activeNav === 'messagesNav' && !navPage.hidden && currentUser?.id === userId;
     const toolbar = element('div', '', 'dialog-actions');
     const refresh = action('重新整理', () => dmRefresh?.());
     toolbar.append(action('私訊收件匣', () => openMessagesPage()), refresh);
@@ -5470,16 +5648,26 @@ function editProfile(userId, name, profileData) {
     list.setAttribute('aria-label', '對話訊息');
     list.setAttribute('aria-live', 'polite');
     const form = element('form', '', 'dialog-form dm-compose');
-    const label = element('label', '訊息');
+    const label = element('label', '', 'dm-input-label');
     const input = element('textarea', '');
-    input.rows = 3;
+    input.rows = 1;
     input.maxLength = 2000;
-    input.required = true;
-    input.placeholder = '輸入訊息，最多 2000 字';
+    input.required = false;
+    input.placeholder = '輸入訊息…';
+    input.setAttribute('aria-label', '輸入私訊');
+    input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
     label.append(input);
     const send = element('button', '傳送', 'btn btn-primary');
     send.type = 'submit';
-    form.append(label, send);
+    const composeRow = element('div', '', 'dm-compose-row');
+    const emoji = createEmojiToolbar(input);
+    const emojiToggle = emoji.querySelector('button');
+    emojiToggle.textContent = '☺';
+    emojiToggle.title = '表情符號';
+    emojiToggle.setAttribute('aria-label', '表情符號');
+    const composeStatus = element('p', '', 'dm-compose-status');
+    composeStatus.setAttribute('role', 'status');
+    form.append(composeRow, composeStatus);
     conversation.replaceChildren(header, older, list, form);
     page.append(conversation);
     const cache = new Map();
@@ -5495,6 +5683,13 @@ function editProfile(userId, name, profileData) {
     let peerName = '卡友';
     let peerAvatarUrl = null;
     let peerUserId = null;
+
+    const attachments = createDmAttachments(userId, pairId, isCurrent,
+      () => { send.disabled = !active || sending || attachments.processing; },
+      text => { composeStatus.textContent = text; });
+    composeRow.append(emoji, attachments.trigger, label, send);
+    form.prepend(attachments.root);
+    dmComposerDispose = () => { closeEmojiFor(form); attachments.dispose(); };
 
     async function markRead() {
       if (!isCurrent() || document.hidden || list.scrollHeight-list.scrollTop-list.clientHeight > 32 || !cache.size) return;
@@ -5531,8 +5726,10 @@ function editProfile(userId, name, profileData) {
         }
         active = data.active;
         availability.textContent = active ? '卡友・可傳送訊息' : '已停止聊天・僅可查看歷史訊息';
-        input.disabled = !active;
-        send.disabled = !active || sending;
+        input.disabled = !active || sending;
+        attachments.lock(!active || sending);
+        emojiToggle.disabled = !active || sending;
+        send.disabled = !active || sending || attachments.processing;
         let changed = false;
         for (const message of data.messages) {
           if (!cache.has(message.id)) changed = true;
@@ -5562,7 +5759,16 @@ function editProfile(userId, name, profileData) {
             const time = element('time', dmClock(message.created_at), 'dm-message-time');
             time.dateTime = message.created_at;
             time.title = dmWhen(message.created_at);
-            content.append(element('p', message.body, 'dm-bubble'), time);
+            if (message.body) content.append(element('p', message.body, 'dm-bubble'));
+            if (message.image_paths?.length) {
+              const media = element('div', '', 'dm-image-gallery');
+              content.append(media);
+              appendArticleImages(media, message.image_paths, isCurrent, 'dm-images', true).then(() => {
+                media.querySelectorAll('img').forEach((image,index) => { image.alt = '私訊照片 ' + (index + 1); });
+                if (media.isConnected && nearBottom && !loadOlder) list.scrollTop = list.scrollHeight;
+              });
+            }
+            content.append(time);
             row.append(content);
             list.append(row);
           }
@@ -5575,7 +5781,7 @@ function editProfile(userId, name, profileData) {
       } catch (error) {
         if (isCurrent()) {
           status.textContent = error.code === '42501' ? '無法存取這段對話。' : '對話更新失敗，請重新整理。';
-          if (firstLoad || error.code === '42501') { input.disabled = true; send.disabled = true; }
+          if (firstLoad || error.code === '42501') { active = false; input.disabled = true; send.disabled = true; attachments.lock(true); emojiToggle.disabled = true; }
         }
       } finally { loading = false; }
     }
@@ -5583,31 +5789,41 @@ function editProfile(userId, name, profileData) {
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const body = input.value.trim();
-      if (!isCurrent() || !active || sending || !body) return;
-      if (!pending || pending.body !== body) pending = { body, request_id: crypto.randomUUID() };
+      if (!isCurrent() || !active || sending || attachments.processing || (!body && !attachments.count)) return;
+      const signature = attachments.signature;
+      if (!pending || pending.body !== body || pending.signature !== signature) pending = { body, signature, request_id: crypto.randomUUID() };
       const outgoing = pending;
       sending = true;
-      send.disabled = true;
-      input.disabled = true;
-      status.textContent = '傳送中…';
+      attachments.lock(true);
+      closeEmojiFor(form);
+      send.disabled = input.disabled = emojiToggle.disabled = true;
+      composeStatus.textContent = '傳送中…';
       try {
-        await dmCall('send', { pair_id: pairId, ...outgoing });
+        const image_paths = await attachments.upload(outgoing.request_id);
+        if (!isCurrent() || currentUser?.id !== userId) throw Error('登入或對話狀態已變更');
+        await dmCall('send', { pair_id: pairId, body: outgoing.body, request_id: outgoing.request_id, image_paths });
         pending = null;
-        if (input.value.trim() === outgoing.body) input.value = '';
+        attachments.clear(true);
+        if (input.value.trim() === outgoing.body) { input.value = ''; input.style.height = ''; }
         if (isCurrent()) {
-          status.textContent = '訊息已傳送。';
+          composeStatus.textContent = '';
           await loadMessages();
+          list.scrollTop = list.scrollHeight;
         }
       } catch (error) {
         if (isCurrent()) {
-          status.textContent = error.code === '42501' ? '這段對話目前無法傳送新訊息。'
-            : error.code === '22023' ? error.message : '無法確認是否已傳送，保留內容後再按傳送可安全重試。';
+          composeStatus.textContent = error.code === '42501' ? '這段對話目前無法傳送新訊息。'
+            : error.code === '22023' ? error.message : '傳送未完成，文字與圖片已保留，再按傳送可安全重試。';
           if (error.code === '42501') active = false;
         }
       } finally {
         sending = false;
-        input.disabled = !active;
-        send.disabled = !active;
+        attachments.finish();
+        if (isCurrent()) {
+          attachments.lock(!active);
+          input.disabled = emojiToggle.disabled = !active;
+          send.disabled = !active || attachments.processing;
+        }
       }
     });
     dmRefresh = loadMessages;
