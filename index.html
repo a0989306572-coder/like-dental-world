@@ -2988,8 +2988,16 @@ function appendForumForm(label, buttonText, length, handler) {
 
   function expandable(title, content, expanded = false) {
     const panel = element('details', '', 'nav-card nav-details');
+    panel.setAttribute('name', 'forum-board-sections');
     panel.open = expanded;
     panel.append(element('summary', title), content);
+    // Keep one board category open, including browsers without native details grouping.
+    panel.addEventListener('toggle', () => {
+      if (!panel.open) return;
+      for (const sibling of panel.parentElement?.children || []) {
+        if (sibling !== panel && sibling.matches('details.nav-details')) sibling.open = false;
+      }
+    });
     return panel;
   }
 
