@@ -1282,6 +1282,22 @@
     .dm-message-meta { display: flex; align-items: center; gap: 6px; min-height: 14px; }
     .dm-read-receipt { color: var(--muted); font-size: 10px; white-space: nowrap; }
     .dm-read-receipt.is-read { color: var(--blue); }
+
+    /* One continuous feed, with quiet dividers between articles. */
+    #postList { background: var(--surface); }
+    #postList > .member-post.article-preview,
+    #postList > .member-post.article-preview:hover {
+      margin: 0;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    #postList > .member-post.article-preview:last-child { border-bottom: 0; }
+    .article-meta .article-board-link { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; border-radius: 8px; text-align: left; }
+    .article-meta .article-board-link:hover { background: var(--board-soft, var(--accent-soft)); }
+
 </style>
 </head>
 <body>
@@ -2802,10 +2818,12 @@ function refreshMembership(userId) {
     time.dateTime = post.created_at;
     time.title = new Date(post.created_at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
     applyBoardTheme(row, post.board);
-    const badge = boardSymbol(post.board, 'article-board-icon');
-    const category = action(boardLabel(post.board), () => { if (forumDialog.open) forumDialog.close(); openBoard(post.board); });
+    const category = action('', () => { if (forumDialog.open) forumDialog.close(); openBoard(post.board); });
     category.className = 'article-category article-board-link';
-    row.append(badge, category, element('span', '・'), time);
+    category.setAttribute('aria-label', '前往' + boardLabel(post.board) + '看板首頁');
+    category.title = '前往' + boardLabel(post.board) + '看板首頁';
+    category.append(boardSymbol(post.board, 'article-board-icon'), element('span', boardLabel(post.board)));
+    row.append(category, element('span', '・'), time);
     return row;
   }
 
@@ -3572,6 +3590,12 @@ function appendForumForm(label, buttonText, length, handler) {
   function openBoard(key) {
     remember('forum-recent-boards', key);
     showFeed(key, 'boardsNav');
+    const header = document.getElementById('boardFollowHeader');
+    if (header && !header.hidden) {
+      const topbarHeight = document.querySelector('.topbar')?.getBoundingClientRect().height || 0;
+      const top = header.getBoundingClientRect().top + window.scrollY - topbarHeight - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+    }
   }
 
   function refreshBoardFollowHeader() {
