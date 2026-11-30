@@ -1192,6 +1192,24 @@
       .article-page .article-content { font-size: 16px; }
     }
 
+
+    .writer-page { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+    .writer-page[hidden] { display: none; }
+    .writer-page > .dialog-head { position: static; padding: 22px 28px; }
+    .writer-page .dialog-head h1 { margin: 0; font-size: 25px; }
+    .writer-page > .dialog-form { padding: 24px 28px 28px; gap: 20px; }
+    .writer-page textarea { min-height: 280px; resize: vertical; line-height: 1.8; }
+    .writer-page .writer-actions { justify-content: flex-end; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .draft-leave-dialog { width: min(500px, calc(100vw - 32px)); }
+    .draft-leave-dialog .dialog-actions { flex-wrap: wrap; }
+    .draft-leave-dialog h2 { margin-top: 0; }
+    @media (max-width:650px) {
+      .writer-page > .dialog-head { padding: 18px; }
+      .writer-page > .dialog-form { padding: 20px 18px; gap: 18px; }
+      .writer-page textarea { min-height: 250px; }
+      .writer-page .dialog-head h1 { font-size: 22px; }
+    }
+
 </style>
 </head>
 <body>
@@ -1229,6 +1247,26 @@
 
       <section class="center-col">
         <section class="nav-page" id="navPage" hidden></section>
+  <section class="writer-page" id="writeDialog" hidden aria-labelledby="writeTitle">
+    <div class="dialog-head">
+      <h1 id="writeTitle">發表文章</h1>
+      <button type="button" class="btn btn-light" id="writerBack">‹ 返回上一頁</button>
+    </div>
+    <form class="dialog-form" id="writeForm">
+      <label>看板 <select name="board" required></select></label>
+      <label>標題 <input name="title" maxlength="160" required></label>
+      <label>內文 <textarea name="body" rows="8" maxlength="20000" placeholder="分享你的想法，也可以搭配圖片"></textarea></label>
+      <div class="post-image-picker">
+        <label for="postImageInput">加入圖片 <span id="postImageCount">0 / 8 張</span></label>
+        <input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <p class="post-image-hint">每篇最多 8 張，支援 JPG、PNG、WebP；每張原始檔限 10 MB，會自動縮圖。發表後圖片會隨文章公開。</p>
+      </div>
+      <div id="postImagePreviews" class="post-image-previews" aria-label="待發表圖片"></div>
+      <p class="dialog-message" id="writeMessage" role="status"></p>
+      <div class="dialog-actions writer-actions"><button type="button" class="btn btn-light" id="writerSaveDraft">儲存草稿</button><button class="btn btn-primary" id="publishBtn">發表文章</button></div>
+      <p class="small-note">草稿儲存在此裝置的瀏覽器，僅供目前帳號恢復編輯。</p>
+    </form>
+  </section>
         <section id="articlePage" class="article-page" hidden aria-label="文章內容">
           <nav class="article-page-navigation" aria-label="文章導覽"><button type="button" class="btn btn-light" id="articleBack">‹ 返回上一頁</button><span>文章</span></nav>
           <p id="articlePageMessage" class="dialog-message" role="status"></p>
@@ -1314,24 +1352,14 @@
     <p class="dialog-message" id="authMessage" role="status"></p>
   </dialog>
 
-  <dialog class="site-dialog" id="writeDialog" aria-labelledby="writeTitle">
-    <div class="dialog-head">
-      <h2 id="writeTitle">發表文章</h2>
-      <form method="dialog"><button class="btn btn-light">關閉</button></form>
+  <dialog class="site-dialog draft-leave-dialog" id="draftLeaveDialog" aria-labelledby="draftLeaveTitle">
+    <div class="dialog-form">
+      <h2 id="draftLeaveTitle">要先儲存草稿嗎？</h2>
+      <p>你有尚未儲存的變更。儲存後，下次按「發文」即可繼續編輯。</p>
+      <p class="small-note">放棄本次變更會保留先前已儲存的草稿。</p>
+      <p id="draftLeaveMessage" class="dialog-message" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="btn btn-light" id="draftLeaveStay">繼續編輯</button><button type="button" class="btn btn-light" id="draftLeaveDiscard">放棄變更</button><button type="button" class="btn btn-primary" id="draftLeaveSave">儲存草稿並離開</button></div>
     </div>
-    <form class="dialog-form" id="writeForm">
-      <label>看板 <select name="board" required></select></label>
-      <label>標題 <input name="title" maxlength="160" required></label>
-      <label>內文 <textarea name="body" rows="8" maxlength="20000" placeholder="分享你的想法，也可以搭配圖片"></textarea></label>
-      <div class="post-image-picker">
-        <label for="postImageInput">加入圖片 <span id="postImageCount">0 / 8 張</span></label>
-        <input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-        <p class="post-image-hint">每篇最多 8 張，支援 JPG、PNG、WebP；每張原始檔限 10 MB，會自動縮圖。發表後圖片會隨文章公開。</p>
-      </div>
-      <div id="postImagePreviews" class="post-image-previews" aria-label="待發表圖片"></div>
-      <p class="dialog-message" id="writeMessage" role="status"></p>
-      <div class="dialog-actions"><button class="btn btn-primary" id="publishBtn">發表</button></div>
-    </form>
   </dialog>
 
   <dialog class="site-dialog" id="forumDialog" aria-labelledby="forumTitle">
@@ -2043,6 +2071,8 @@ function refreshMembership(userId) {
         await loadSocialFollows();
         await loadMemberPosts();
 
+        if (writerIsOpen()) return;
+        if (location.hash === '#write' && userId) { await openWriterForMember(); return; }
         if (!articlePage.hidden) { await openPost(articlePagePost); return; }
         if (activeNav === 'profileNav') openProfilePage();
         if (activeNav === 'cardsNav') openCardsPage();
@@ -2065,6 +2095,183 @@ function refreshMembership(userId) {
   let writerImageVersion = 0;
   let writerImageProcessing = false;
   let writerSaving = false;
+
+  let writerOwnerId = null;
+  let writerReturn = null;
+  let writerBaseline = '';
+  let writerOpening = false;
+  let writerDraftBusy = false;
+  let writerLeavePromise = null;
+  const draftLeaveDialog = document.getElementById('draftLeaveDialog');
+
+  function writerIsOpen() { return !writeDialog.hidden; }
+
+  // IndexedDB keeps image Blobs private to this browser and separated by account.
+  function writerDraftStore(mode, operation) {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('goddenworld-writer-drafts', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('drafts', { keyPath: 'ownerId' });
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(Error('草稿資料庫暫時無法開啟'));
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction('drafts', mode);
+        let result;
+        try {
+          const task = operation(tx.objectStore('drafts'));
+          task.onsuccess = () => { result = task.result; };
+        } catch (error) { db.close(); reject(error); return; }
+        tx.oncomplete = () => { db.close(); resolve(result); };
+        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || Error('無法儲存草稿')); };
+      };
+    });
+  }
+
+  function writerFingerprint() {
+    return JSON.stringify({
+      board: writeForm.elements.board.value,
+      title: writeForm.elements.title.value,
+      body: writeForm.elements.body.value,
+      images: writerImages.map(item => item.persisted ? item.path : item.localUrl)
+    });
+  }
+
+  function writerHasChanges() { return writerIsOpen() && writerFingerprint() !== writerBaseline; }
+
+  async function saveWriterDraft() {
+    if (!writerIsOpen() || writerSaving || writerDraftBusy || writerImageProcessing) return false;
+    if (!writerOwnerId || currentUser?.id !== writerOwnerId) {
+      writeMessage.textContent = '登入帳號已變更，請先以原帳號登入再儲存草稿。';
+      return false;
+    }
+    writerDraftBusy = true;
+    writerImageControls();
+    const fingerprint = writerFingerprint();
+    const draft = {
+      ownerId: writerOwnerId, savedAt: new Date().toISOString(),
+      post: editingPost ? { ...editingPost } : null,
+      board: writeForm.elements.board.value,
+      title: writeForm.elements.title.value,
+      body: writeForm.elements.body.value,
+      images: writerImages.map(item => item.persisted
+        ? { path: item.path, persisted: true }
+        : { blob: item.blob, persisted: false })
+    };
+    try {
+      await writerDraftStore('readwrite', store => store.put(draft));
+      writerBaseline = fingerprint;
+      writeMessage.textContent = '草稿已儲存在此瀏覽器，下次按「發文」會自動恢復。';
+      return true;
+    } catch {
+      writeMessage.textContent = '草稿儲存失敗，可能是瀏覽器儲存空間不足。內容仍保留，請勿離開。';
+      return false;
+    } finally { writerDraftBusy = false; writerImageControls(); }
+  }
+
+  async function clearPublishedDraft(ownerId, postId) {
+    const draft = await writerDraftStore('readonly', store => store.get(ownerId));
+    if (draft && (draft.post?.id || null) === (postId || null)) {
+      await writerDraftStore('readwrite', store => store.delete(ownerId));
+    }
+  }
+
+  function askWriterLeave() {
+    if (writerLeavePromise) return writerLeavePromise;
+    if (writerSaving || writerDraftBusy || writerImageProcessing || writerOpening) {
+      writeMessage.textContent = '正在處理資料，請完成後再返回。';
+      return Promise.resolve(false);
+    }
+    if (!writerHasChanges()) return Promise.resolve(true);
+    writerLeavePromise = new Promise(resolve => {
+      const status = document.getElementById('draftLeaveMessage');
+      status.textContent = '';
+      const save = document.getElementById('draftLeaveSave');
+      const discard = document.getElementById('draftLeaveDiscard');
+      const stay = document.getElementById('draftLeaveStay');
+      function done(value) {
+        draftLeaveDialog.close();
+        writerLeavePromise = null;
+        save.onclick = discard.onclick = stay.onclick = null;
+        draftLeaveDialog.oncancel = null;
+        resolve(value);
+      }
+      save.onclick = async () => {
+        save.disabled = discard.disabled = stay.disabled = true;
+        const saved = await saveWriterDraft();
+        save.disabled = discard.disabled = stay.disabled = false;
+        if (saved) done(true);
+        else status.textContent = writeMessage.textContent;
+      };
+      discard.onclick = () => done(true);
+      stay.onclick = () => done(false);
+      draftLeaveDialog.oncancel = event => {
+        event.preventDefault();
+        if (!writerDraftBusy) done(false);
+      };
+      draftLeaveDialog.showModal();
+      stay.focus();
+    });
+    return writerLeavePromise;
+  }
+
+  function finishWriterPage(restoreRoute = true) {
+    const previous = writerReturn;
+    writeDialog.hidden = true;
+    closeEmojiFor(writeDialog);
+    resetWriterImages();
+    writeForm.reset();
+    editingPost = null;
+    writerOwnerId = null;
+    writerReturn = null;
+    homeView.hidden = previous?.homeHidden ?? false;
+    navPage.hidden = previous?.navHidden ?? true;
+    articlePage.hidden = previous?.articleHidden ?? true;
+    document.title = previous?.title || siteTitle;
+    if (restoreRoute) history.replaceState(previous?.state || null, '', location.pathname + location.search + (previous?.hash || ''));
+    window.scrollTo({ top: previous?.scroll || 0, behavior: 'instant' });
+  }
+
+  document.getElementById('writerBack').addEventListener('click', async () => {
+    if (history.state?.forumWriter) history.back();
+    else if (await askWriterLeave()) finishWriterPage();
+  });
+  document.getElementById('writerSaveDraft').addEventListener('click', saveWriterDraft);
+
+  // Guard sidebar/account navigation before their existing handlers run.
+  document.addEventListener('click', async event => {
+    if (!writerIsOpen() || writeDialog.contains(event.target) || draftLeaveDialog.contains(event.target)) return;
+    const target = event.target.closest('button, a, summary');
+    if (!target || target.closest('dialog')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (await askWriterLeave()) {
+      finishWriterPage();
+      target.click();
+    }
+  }, true);
+
+  window.addEventListener('hashchange', async event => {
+    if (writerIsOpen() && location.hash !== '#write') {
+      event.stopImmediatePropagation();
+      if (await askWriterLeave()) {
+        finishWriterPage(false);
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      } else {
+        history.pushState({ forumWriter: true }, '', '#write');
+      }
+    } else if (!writerIsOpen() && location.hash === '#write') {
+      event.stopImmediatePropagation();
+      if (currentUser && accessLevel >= 1) openWriterForMember();
+      else { writeAfterLogin = true; showAuth('請先登入，再繼續編輯草稿。'); }
+    }
+  });
+  window.addEventListener('beforeunload', event => {
+    if (writerHasChanges() || writerSaving || writerDraftBusy || writerImageProcessing) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
+
   const postImageInput = document.getElementById('postImageInput');
   const postImagePreviews = document.getElementById('postImagePreviews');
 
@@ -2075,10 +2282,11 @@ function refreshMembership(userId) {
   }
 
   function writerImageControls() {
-    publishBtn.disabled = writerSaving || writerImageProcessing;
-    postImageInput.disabled = writerSaving || writerImageProcessing;
-    writeDialog.querySelector('.dialog-head button').disabled = writerSaving;
-    postImagePreviews.querySelectorAll('button').forEach(button => { button.disabled = writerSaving || writerImageProcessing; });
+    publishBtn.disabled = writerSaving || writerDraftBusy || writerImageProcessing;
+    postImageInput.disabled = writerSaving || writerDraftBusy || writerImageProcessing;
+    document.getElementById('writerBack').disabled = writerSaving || writerDraftBusy;
+    document.getElementById('writerSaveDraft').disabled = writerSaving || writerDraftBusy || writerImageProcessing;
+    postImagePreviews.querySelectorAll('button').forEach(button => { button.disabled = writerSaving || writerDraftBusy || writerImageProcessing; });
   }
 
   function resetWriterImages() {
@@ -2106,7 +2314,7 @@ function refreshMembership(userId) {
         tile.append(image);
       } else tile.append(element('span', '圖片載入中…', 'post-image-placeholder'));
       const remove = action('移除', () => {
-        if (writerSaving || writerImageProcessing) return;
+        if (writerSaving || writerDraftBusy || writerImageProcessing) return;
         writerImages = writerImages.filter(value => value !== item);
         if (item.localUrl) URL.revokeObjectURL(item.localUrl);
         if (!item.persisted && item.path) removeUnusedPostImages([item.path]);
@@ -2128,12 +2336,12 @@ function refreshMembership(userId) {
     try {
       const { data, error } = await supabaseClient.storage.from('post-images').createSignedUrls(paths, 600);
       if (error) throw error;
-      if (version !== writerImageVersion || !writeDialog.open) return;
+      if (version !== writerImageVersion || !writerIsOpen()) return;
       for (const item of writerImages) item.url = data.find(result => result.path === item.path)?.signedUrl;
       renderWriterImages();
       if (data.some(item => item.error || !item.signedUrl)) writeMessage.textContent = '部分圖片暫時無法預覽；原有圖片仍會保留。';
     } catch {
-      if (version === writerImageVersion && writeDialog.open) writeMessage.textContent = '圖片預覽暫時無法載入；原有圖片仍會保留。';
+      if (version === writerImageVersion && writerIsOpen()) writeMessage.textContent = '圖片預覽暫時無法載入；原有圖片仍會保留。';
     }
   }
 
@@ -2162,7 +2370,7 @@ function refreshMembership(userId) {
   }
 
   postImageInput.addEventListener('change', async () => {
-    if (writerSaving || writerImageProcessing) return;
+    if (writerSaving || writerDraftBusy || writerImageProcessing) return;
     const files = [...postImageInput.files];
     const version = writerImageVersion;
     if (writerImages.length + files.length > 8) {
@@ -2176,7 +2384,7 @@ function refreshMembership(userId) {
     try {
       for (const file of files) {
         const item = await preparePostImage(file);
-        if (version !== writerImageVersion || !writeDialog.open) { URL.revokeObjectURL(item.localUrl); return; }
+        if (version !== writerImageVersion || !writerIsOpen()) { URL.revokeObjectURL(item.localUrl); return; }
         writerImages.push(item);
         renderWriterImages();
       }
@@ -2190,13 +2398,6 @@ function refreshMembership(userId) {
         renderWriterImages();
       }
     }
-  });
-
-  writeDialog.addEventListener('cancel', event => {
-    if (writerSaving) event.preventDefault();
-  });
-  writeDialog.addEventListener('close', () => {
-    if (!writerSaving) resetWriterImages();
   });
 
   async function uploadWriterImages(userId) {
@@ -2399,28 +2600,71 @@ function refreshMembership(userId) {
     return root;
   }
 
-  function openWriterForMember(post = null) {
-    if (writerSaving || !requireMember()) return;
-    resetWriterImages();
-    editingPost = post;
-    writeForm.reset();
+  async function openWriterForMember(post = null) {
+    if (writerOpening || writerSaving || writerIsOpen() || !requireMember()) return;
+    const ownerId = currentUser.id;
+    writerOpening = true;
+    let draft;
+    try {
+      draft = post ? null : await writerDraftStore('readonly', store => store.get(ownerId));
+    } catch {
+      const status = !articlePage.hidden ? articlePageMessage : navPage.hidden ? feedMessage : navPage.querySelector('[role="status"]');
+      if (status) status.textContent = '無法讀取草稿，請確認瀏覽器允許儲存資料後再試。';
+      writerOpening = false;
+      return;
+    }
+    if (currentUser?.id !== ownerId) { writerOpening = false; return; }
+    post = draft?.post || post;
     const options = boards.filter(board => accessLevel >= 2 || !restrictedBoards.has(board));
     if (post && !boards.includes(post.board)) options.unshift(post.board);
     if (!options.length) {
       feedMessage.textContent = '目前沒有可發文的看板。';
+      writerOpening = false;
       return;
     }
+    resetWriterImages();
+    editingPost = post;
+    writerOwnerId = ownerId;
+    writerReturn = { homeHidden: homeView.hidden, navHidden: navPage.hidden, articleHidden: articlePage.hidden,
+      title: document.title, scroll: window.scrollY, hash: location.hash === '#write' ? '' : location.hash, state: history.state };
+    writeForm.reset();
     writeForm.elements.board.replaceChildren(...options.map(board => new Option(boardLabel(board), board)));
-    writeForm.elements.board.value = options.includes(post?.board) ? post.board
-      : options.includes(selectedCategory) ? selectedCategory : options[0];
-    writeForm.elements.title.value = post?.title ?? '';
-    writeForm.elements.body.value = post?.body ?? '';
+    const board = draft?.board || post?.board || selectedCategory;
+    writeForm.elements.board.value = options.includes(board) ? board : options[0];
+    writeForm.elements.title.value = draft?.title ?? post?.title ?? '';
+    writeForm.elements.body.value = draft?.body ?? post?.body ?? '';
     document.getElementById('writeTitle').textContent = post ? '編輯文章' : '發表文章';
-    publishBtn.textContent = post ? '儲存' : '發表';
-    writeMessage.textContent = !post && accessLevel < 2 && restrictedBoards.has(selectedCategory)
-      ? '這個看板需要進階會員資格。你可以選擇一般看板發文。' : '';
-    if (!writeDialog.open) writeDialog.showModal();
-    loadWriterImages(post?.image_paths || []);
+    document.title = (post ? '編輯文章' : '發表文章') + '｜辣個牙科世界';
+    publishBtn.textContent = post ? '儲存文章' : '發表文章';
+    writeMessage.textContent = draft ? '已恢復上次儲存的草稿。'
+      : !post && accessLevel < 2 && restrictedBoards.has(selectedCategory)
+        ? '這個看板需要進階會員資格。你可以選擇一般看板發文。' : '';
+    if (draft && !options.includes(draft.board)) writeMessage.textContent += ' 原看板目前無法使用，請重新選擇。';
+    if (authDialog.open) authDialog.close();
+    if (forumDialog.open) forumDialog.close();
+    homeView.hidden = navPage.hidden = articlePage.hidden = true;
+    writeDialog.hidden = false;
+    if (location.hash !== '#write') history.pushState({ forumWriter: true }, '', '#write');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (draft) {
+      writerImages = (draft.images || []).map(item => item.persisted
+        ? { path: item.path, persisted: true }
+        : { blob: item.blob, localUrl: URL.createObjectURL(item.blob), persisted: false, uploaded: false, path: null });
+      renderWriterImages();
+      const version = writerImageVersion;
+      const paths = writerImages.filter(item => item.persisted).map(item => item.path);
+      if (paths.length) supabaseClient.storage.from('post-images').createSignedUrls(paths, 600).then(({data,error}) => {
+        if (version !== writerImageVersion || !writerIsOpen()) return;
+        if (error) { writeMessage.textContent += ' 部分圖片暫時無法預覽，原圖仍保留。'; return; }
+        writerImages.forEach(item => { if (item.persisted) item.url = data?.find(result => result.path === item.path)?.signedUrl; });
+        renderWriterImages();
+      }).catch(() => {
+        if (version === writerImageVersion && writerIsOpen()) writeMessage.textContent += ' 部分圖片暫時無法預覽，原圖仍保留。';
+      });
+    } else loadWriterImages(post?.image_paths || []);
+    writerBaseline = writerFingerprint();
+    writerOpening = false;
+    writeForm.elements.title.focus({ preventScroll: true });
   }
 
   writeForm.elements.title.closest('label').after(createEmojiToolbar(writeForm.elements.title));
@@ -2937,7 +3181,8 @@ async function loadMemberPosts() {
 
   writeForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (writerSaving || writerImageProcessing || !requireMember()) return;
+    if (writerSaving || writerDraftBusy || writerImageProcessing || !requireMember()) return;
+    if (currentUser.id !== writerOwnerId) { writeMessage.textContent = '登入帳號已變更，請以原帳號登入後再發表。'; return; }
     const title = writeForm.elements.title.value.trim();
     const body = writeForm.elements.body.value.trim();
     const board = writeForm.elements.board.value;
@@ -2975,9 +3220,14 @@ async function loadMemberPosts() {
       writeForm.querySelectorAll('input,textarea,select').forEach(input => { input.disabled = false; });
       writerImageControls();
     }
-    writeDialog.close();
+    writerSaving = true;
+    writerImageControls();
+    let draftCleared = true;
+    try { await clearPublishedDraft(userId, post?.id); } catch { draftCleared = false; }
+    writerSaving = false;
+    finishWriterPage();
     showFeed();
-    feedMessage.textContent = post ? '文章已更新。' : '文章已發表。';
+    feedMessage.textContent = (post ? '文章已更新。' : '文章已發表。') + (draftCleared ? '' : ' 瀏覽器草稿未能清除，請勿重複發表。');
     try { await loadMemberPosts(); }
     catch { feedMessage.textContent += ' 請重新整理以載入文章。'; }
   });
@@ -5425,7 +5675,7 @@ function editProfile(userId, name, profileData) {
     const unread = action('未讀', () => changeFilter('unread'));
     filters.append(all, unread);
     const list = element('div', '', 'social-notice-list');
-    const more = action('載入更多通知', () => loadMore());
+    const more = action('查看過去通知', () => loadMore());
     more.className = 'btn btn-light social-notice-more';
     more.hidden = true;
     inbox.append(header, filters, list, more);
@@ -5433,7 +5683,8 @@ function editProfile(userId, name, profileData) {
     const actors = new Map();
     const comments = new Map();
     const parents = new Map();
-    let offset = 0;
+    const pageSize = 10;
+    let before = null;
     let exhausted = false;
     let loading = false;
     let request = 0;
@@ -5521,13 +5772,14 @@ function editProfile(userId, name, profileData) {
         row.append(avatar, copy, dot);
         list.append(row);
       }
-      more.hidden = exhausted;
+      more.hidden = exhausted || (loading && !notices.length);
+      more.textContent = loading ? '載入中…' : '查看過去通知';
     }
 
     async function reload() {
       request++;
       notices = [];
-      offset = 0;
+      before = null;
       exhausted = false;
       loading = false;
       status.textContent = '';
@@ -5546,7 +5798,10 @@ function editProfile(userId, name, profileData) {
           .select('id,post_id,comment_id,actor_user_id,notification_type,created_at,is_read,posts(title,user_id)')
           .eq('user_id', userId).order('created_at', { ascending: false }).order('id', { ascending: false });
         if (filter === 'unread') query = query.eq('is_read', false);
-        const { data, error } = await query.range(offset, offset + 29);
+        if (before) query = query.or('created_at.lt.' + before.created_at
+          + ',and(created_at.eq.' + before.created_at + ',id.lt.' + before.id + ')');
+        const { data: rows, error } = await query.limit(pageSize + 1);
+        const data = rows?.slice(0, pageSize);
         if (error) throw error;
         if (!fresh()) return;
         const actorIds = [...new Set(data.map(item => item.actor_user_id).filter(id => id && !actors.has(id)))];
@@ -5568,11 +5823,11 @@ function editProfile(userId, name, profileData) {
         }
         const known = new Set(notices.map(item => item.id));
         notices.push(...data.filter(item => !known.has(item.id)));
-        offset += data.length;
-        exhausted = data.length < 30;
+        before = data.at(-1) || before;
+        exhausted = rows.length <= pageSize;
         status.textContent = '';
       } catch {
-        if (fresh()) status.textContent = '通知暫時無法載入，請按「載入更多通知」重試。';
+        if (fresh()) status.textContent = '通知暫時無法載入，請按「查看過去通知」重試。';
       } finally {
         if (fresh()) {
           loading = false;
@@ -5602,4 +5857,5 @@ function editProfile(userId, name, profileData) {
 
 </body>
 </html>
+
 
