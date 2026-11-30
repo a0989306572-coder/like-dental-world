@@ -1115,6 +1115,65 @@
     .search-article-list { min-width: 0; }
     .search-article-results { margin-bottom: 18px; min-width: 0; }
     .search-content { min-width: 0; }
+    /* One visual identity for each board, from directory to article metadata. */
+    .board-symbol { display: inline-grid; place-items: center; flex: 0 0 auto; color: var(--board-accent, var(--blue)); background: var(--board-soft, var(--accent-soft)); border-radius: 16px; }
+    .board-symbol > svg { display: block; width: 60%; height: 60%; }
+    .board-card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+    .board-follow-tile { position: relative; overflow: hidden; min-height: 162px; padding: 18px; gap: 10px; background: var(--surface-inset); border-radius: 16px; transition: border-color .18s, transform .18s; }
+    .board-follow-tile::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--board-accent); opacity: .6; }
+    .board-follow-tile:hover, .board-follow-tile:focus-within { border-color: var(--board-accent); }
+    .board-follow-tile:hover { transform: translateY(-2px); }
+    .board-follow-tile .board-tile { flex: 1; align-items: flex-start; gap: 14px; min-height: 0; padding: 2px 0 6px; background: transparent; border-radius: 10px; }
+    .board-follow-tile .board-tile:hover { background: transparent; }
+    .board-follow-tile .board-tile:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 5px; }
+    .board-follow-tile .board-tile-icon { width: 56px; height: 56px; border-radius: 17px; background: var(--board-soft); color: var(--board-accent); box-shadow: inset 0 0 0 1px #ffffff0b; }
+    .board-tile-copy { gap: 6px; }
+    .board-tile-copy strong { font-size: 16px; line-height: 1.5; }
+    .board-tile-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.65; }
+    .board-tile-copy small { font-size: 12px; }
+    .board-follow-tile .social-follow-button { margin-top: auto; background: var(--board-soft); color: var(--board-accent); }
+    .board-directory-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 25px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(120deg, #243551, #182131 75%); }
+    .board-directory-eyebrow { color: var(--blue); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+    .board-directory-intro h2 { font-size: 24px; line-height: 1.5; margin: 8px 0; }
+    .board-directory-intro p { color: var(--muted); font-size: 14px; line-height: 1.8; margin: 0; }
+    .board-directory-symbols { display: flex; flex: 0 0 auto; padding-right: 5px; }
+    .board-directory-symbol { width: 58px; height: 64px; border: 3px solid var(--surface); box-shadow: 0 5px 15px #0002; transform: rotate(-9deg); }
+    .board-directory-symbol + .board-directory-symbol { margin-left: -12px; transform: rotate(6deg); }
+    .board-directory-symbol:last-child { transform: rotate(16deg); }
+    .board-follow-header.board-cover { display: block; position: relative; isolation: isolate; overflow: hidden; padding: 0; border-radius: 18px; border: 1px solid var(--line); border-bottom: 3px solid var(--board-accent); background: linear-gradient(115deg, var(--board-soft), transparent 75%), var(--surface); }
+    .board-cover[hidden], .hero[hidden] { display: none; }
+    .board-breadcrumb { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 15px 24px; border-bottom: 1px solid #ffffff0a; color: var(--muted); font-size: 12px; }
+    .board-back-link { padding: 4px 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+    .board-back-link:hover { color: var(--board-accent); }
+    .board-back-link:focus-visible { outline: 2px solid var(--board-accent); outline-offset: 3px; border-radius: 4px; }
+    .board-breadcrumb [aria-current="page"] { color: var(--board-accent); }
+    .board-cover-body { position: relative; z-index: 1; display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 27px 24px; }
+    .board-cover-icon { width: 82px; height: 82px; border-radius: 24px; box-shadow: inset 0 0 0 1px #ffffff12, 0 7px 20px #0002; }
+    .board-cover-eyebrow { color: var(--board-accent); font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+    .board-cover-copy h1 { font-size: clamp(24px, 2.5vw, 31px); line-height: 1.4; margin: 6px 0 10px; overflow-wrap: anywhere; }
+    .board-cover-description { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.75; }
+    .board-cover-count { color: var(--board-accent); font-size: 12px; }
+    .board-cover .board-cover-follow { color: var(--board-accent); background: var(--board-soft); }
+    .board-cover-watermark { position: absolute; z-index: 0; right: 35px; bottom: -27px; width: 180px; height: 180px; color: var(--board-accent); opacity: .055; transform: rotate(-15deg); background: transparent; pointer-events: none; }
+    .board-cover-watermark > svg { width: 100%; height: 100%; }
+    .board-symbol.article-board-icon { width: 28px; height: 28px; border-radius: 9px; color: var(--board-accent); background: var(--board-soft); }
+    .article-meta .article-category { color: var(--board-accent, var(--blue)); }
+    .board-follow-symbol { width: 32px; height: 32px; border-radius: 10px; }
+    .profile-follow-board { display: inline-flex; align-items: center; gap: 10px; }
+    @media (max-width: 650px) {
+      .board-directory-intro { padding: 20px; gap: 12px; }
+      .board-directory-intro h2 { font-size: 21px; }
+      .board-directory-symbols { display: none; }
+      .board-follow-tile { padding: 16px; min-height: 150px; }
+      .board-follow-tile .board-tile-icon { width: 50px; height: 50px; border-radius: 15px; }
+      .board-cover-body { grid-template-columns: 62px minmax(0, 1fr); align-items: start; gap: 14px; padding: 22px 18px; }
+      .board-cover-icon { width: 62px; height: 62px; border-radius: 19px; }
+      .board-cover-follow { grid-column: 2; justify-self: start; }
+      .board-breadcrumb { padding: 12px 18px; }
+      .board-cover-copy h1 { font-size: 24px; }
+      .board-cover-description { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .board-follow-tile { transition: none; } .board-follow-tile:hover { transform: none; } }
   </style>
 </head>
 <body>
@@ -1560,6 +1619,43 @@
   let boards = [];
   const boardLabels = new Map();
   let initialBoardLoad;
+
+  const boardThemes = {
+    '八卦閒聊': { color: '#9aaef5', description: '診間內外的大小事，來這裡輕鬆聊。', icon: '<path d="M4 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M18 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-1v3l-4-3h-3"/><path d="M6 9h.01M10 9h.01M14 9h.01" stroke-width="3"/>' },
+    '健保申報／職涯': { color: '#79c8b8', description: '健保實務、工作選擇與牙科職涯交流。', icon: '<path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 12h6M12 9v6M8 18h8"/>' },
+    '課程／進修': { color: '#b4a0e5', description: '課程情報、學習筆記與專業成長。', icon: '<path d="M12 6C8 3 4 4 2 5v15c3-1 7-1 10 2 3-3 7-3 10-2V5c-2-1-6-2-10 1Z"/><path d="M12 6v16M5 9l4 1M5 13l4 1M15 10l4-1M15 14l4-1"/>' },
+    '開業': { color: '#86bbdf', description: '從籌備到營運，一起交流開業經驗。', icon: '<path d="m3 8 9-6 9 6v13H3ZM1 8h22M8 21v-7h8v7M10 7h4M12 5v4"/><path d="M6 11h.01M18 11h.01" stroke-width="3"/>' },
+    '交友': { color: '#d79bb3', description: '認識同圈的新朋友，分享工作與日常。', icon: '<circle cx="8" cy="7" r="3"/><path d="M2 21v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5v2"/><path d="M17 16c-3-2-4 2 0 4 4-2 3-6 0-4Z"/>' },
+    '徵人／徵工作': { color: '#d7b188', description: '找工作、找夥伴，遇見下一個可能。', icon: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V4h8v3M2 12c6 4 14 4 20 0M10 12h4v4h-4Z"/>' },
+    '生活／吃喝玩樂': { color: '#d2ab85', description: '下班後的美食、旅行與生活小確幸。', icon: '<path d="M3 8h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5ZM17 9h2a3 3 0 0 1 0 6h-2M1 22h20M6 2v3M10 1v4M14 2v3"/>' },
+    '理財': { color: '#9fc792', description: '預算、儲蓄與理財觀念的交流空間。', icon: '<path d="M3 3v18h18M7 14l4-4 4 2 6-7M16 5h5v5"/><circle cx="8" cy="18" r="1"/>' },
+    '學生事務交流': { color: '#a1b9e8', description: '校園、實習與踏入牙科圈的第一步。', icon: '<path d="m1 8 11-5 11 5-11 5ZM5 10v7c4 3 10 3 14 0v-7M22 9v8M20 19l2-2 2 2"/>' },
+    '團購': { color: '#ccadcf', description: '好物情報、團購揪團與使用心得。', icon: '<path d="M4 7h16l2 14H2ZM8 8V6a4 4 0 0 1 8 0v2"/><circle cx="9" cy="13" r="1.5"/><circle cx="15" cy="13" r="1.5"/><path d="M6 19a3 3 0 0 1 6 0M12 19a3 3 0 0 1 6 0"/>' },
+    '二手／買賣': { color: '#87b9b6', description: '讓合適的物品，找到下一位需要的人。', icon: '<path d="m12 3 9 5-9 5-9-5ZM3 8v8l9 5 9-5V8M12 13v8M1 3h6M1 3l2-2M1 3l2 2M23 21h-6M23 21l-2-2M23 21l-2 2"/>' }
+  };
+
+  function boardTheme(key) {
+    return boardThemes[key] || {
+      color: '#8caed7',
+      description: '一起交流' + boardLabel(key) + '相關話題。',
+      icon: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'
+    };
+  }
+
+  function applyBoardTheme(node, key) {
+    const theme = boardTheme(key);
+    node.style.setProperty('--board-accent', theme.color);
+    node.style.setProperty('--board-soft', theme.color + '18');
+    node.dataset.boardKey = key;
+    return node;
+  }
+
+  function boardSymbol(key, className = 'board-symbol') {
+    const icon = applyBoardTheme(element('span', '', 'board-symbol ' + className), key);
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + boardTheme(key).icon + '</svg>';
+    return icon;
+  }
 
   function boardLabel(key) {
     return boardLabels.get(key) ?? key;
@@ -2370,8 +2466,8 @@ function refreshMembership(userId) {
     const time = element('time', articleTime(post.created_at));
     time.dateTime = post.created_at;
     time.title = new Date(post.created_at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
-    const badge = element('span', [...boardLabel(post.board)][0], 'article-board-icon');
-    badge.setAttribute('aria-hidden', 'true');
+    applyBoardTheme(row, post.board);
+    const badge = boardSymbol(post.board, 'article-board-icon');
     const category = action(boardLabel(post.board), () => { if (forumDialog.open) forumDialog.close(); openBoard(post.board); });
     category.className = 'article-category article-board-link';
     row.append(badge, category, element('span', '・'), time);
@@ -3128,15 +3224,36 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function refreshBoardFollowHeader() {
+    const hero = homeView.querySelector('.hero');
+    const inBoard = selectedCategory !== '全部';
+    hero.hidden = inBoard;
     let header = document.getElementById('boardFollowHeader');
     if (!header) {
-      header = element('section', '', 'board-follow-header');
+      header = element('section', '', 'board-follow-header board-cover');
       header.id = 'boardFollowHeader';
-      homeView.querySelector('.hero').after(header);
+      hero.after(header);
     }
-    header.hidden = selectedCategory === '全部';
-    if (header.hidden) return;
-    header.replaceChildren(element('h2', boardLabel(selectedCategory)), socialFollowButton('board', selectedCategory));
+    header.hidden = !inBoard;
+    if (!inBoard) return;
+    const key = selectedCategory;
+    const theme = boardTheme(key);
+    applyBoardTheme(header, key);
+    const breadcrumb = element('nav', '', 'board-breadcrumb');
+    breadcrumb.setAttribute('aria-label', '看板導覽');
+    const back = action('‹ 看板總覽', openBoardsPage);
+    back.className = 'board-back-link';
+    const current = element('span', boardLabel(key));
+    current.setAttribute('aria-current', 'page');
+    breadcrumb.append(back, element('span', '／'), current);
+    const body = element('div', '', 'board-cover-body');
+    const copy = element('div', '', 'board-cover-copy');
+    const count = feedPosts.filter(post => post.board === key).length;
+    copy.append(element('span', '牙科話題看板', 'board-cover-eyebrow'), element('h1', boardLabel(key)),
+      element('p', theme.description, 'board-cover-description'), element('span', count + ' 篇文章', 'board-cover-count'));
+    const follow = socialFollowButton('board', key);
+    follow.classList.add('board-cover-follow');
+    body.append(boardSymbol(key, 'board-cover-icon'), copy, follow);
+    header.replaceChildren(breadcrumb, body, boardSymbol(key, 'board-cover-watermark'));
   }
 
   function boardOptions(keys) {
@@ -3147,12 +3264,11 @@ function appendForumForm(label, buttonText, length, handler) {
       const label = boardLabel(key);
       const tile = action('', () => openBoard(key));
       tile.className = 'board-tile';
-      const icon = element('span', [...label][0], 'board-tile-icon');
-      icon.setAttribute('aria-hidden', 'true');
+      const icon = boardSymbol(key, 'board-tile-icon');
       const copy = element('span', '', 'board-tile-copy');
-      copy.append(element('strong', label), element('small', (counts.get(key) ?? 0) + ' 篇文章'));
+      copy.append(element('strong', label), element('span', boardTheme(key).description, 'board-tile-description'), element('small', (counts.get(key) ?? 0) + ' 篇文章'));
       tile.append(icon, copy);
-      const item = element('div', '', 'board-follow-tile');
+      const item = applyBoardTheme(element('div', '', 'board-follow-tile'), key);
       item.append(tile, socialFollowButton('board', key));
       list.append(item);
     }
@@ -3705,7 +3821,15 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function openBoardsPage() {
-    const page = openNavPage('boardsNav', '看板');
+    const page = openNavPage('boardsNav', '看板總覽');
+    const intro = element('section', '', 'board-directory-intro');
+    const introCopy = element('div');
+    introCopy.append(element('span', boards.length + ' 個牙科看板', 'board-directory-eyebrow'), element('h2', '找到你想聊的牙科話題'), element('p', '從職場日常到進修、開業，選一個看板開始交流。'));
+    const symbols = element('div', '', 'board-directory-symbols');
+    symbols.setAttribute('aria-hidden', 'true');
+    for (const key of boards.slice(0, 3)) symbols.append(boardSymbol(key, 'board-directory-symbol'));
+    intro.append(introCopy, symbols);
+    page.append(intro);
     const recent = card('最近造訪');
     const history = historyValues('forum-recent-boards').filter(key => boards.includes(key));
     recent.append(history.length ? boardOptions(history) : element('p', '瀏覽過的看板會顯示在這裡。', 'small-note'));
@@ -4007,8 +4131,9 @@ function appendForumForm(label, buttonText, length, handler) {
       if (!followedBoards.size) boardsBox.append(element('p', '還沒有追蹤看板，到看板頁選擇喜歡的話題吧。', 'small-note'));
       for (const key of followedBoards) {
         const row = element('div', '', 'profile-follow-row');
-        const open = action(boardLabel(key), () => openBoard(key));
+        const open = action('', () => openBoard(key));
         open.className = 'profile-follow-board';
+        open.append(boardSymbol(key, 'board-follow-symbol'), element('span', boardLabel(key)));
         row.append(open, socialFollowButton('board', key, refresh));
         boardsBox.append(row);
       }
