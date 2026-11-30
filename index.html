@@ -1278,6 +1278,10 @@
     .dm-image-gallery { width: 260px; max-width: 100%; }
     .dm-image-gallery .article-image-gallery:has(> figure:only-child) { grid-template-columns: minmax(0, 1fr); }
     .dm-image-gallery .article-image-gallery:has(> figure:only-child) img { height: 190px; }
+
+    .dm-message-meta { display: flex; align-items: center; gap: 6px; min-height: 14px; }
+    .dm-read-receipt { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .dm-read-receipt.is-read { color: var(--blue); }
 </style>
 </head>
 <body>
@@ -5564,6 +5568,36 @@ function editProfile(userId, name, profileData) {
   }
 
 
+  function visibleDmReadSequence(list, viewportHeight, topInset = 0) {
+    const bounds = list.getBoundingClientRect();
+    const top = Math.max(0, topInset, bounds.top);
+    const bottom = Math.min(viewportHeight, bounds.bottom);
+    if (bottom <= top) return 0n;
+    let through = 0n;
+    for (const row of list.querySelectorAll('.dm-message[data-mine="false"]')) {
+      const box = row.getBoundingClientRect();
+      if (box.bottom > bottom + 1 || box.bottom <= top || box.top >= bottom) continue;
+      const photoCount = Number(row.dataset.photoCount || 0);
+      if (photoCount) {
+        const images = [...row.querySelectorAll('.dm-image-gallery img')];
+        if (images.length !== photoCount || images.some(image => !image.complete || !image.naturalWidth)) continue;
+      }
+      if (!/^[0-9]+$/.test(row.dataset.seq || '')) continue;
+      const sequence = BigInt(row.dataset.seq);
+      if (sequence > through) through = sequence;
+    }
+    return through;
+  }
+
+  function paintDmReadReceipts(list, through) {
+    for (const label of list.querySelectorAll('[data-dm-receipt]')) {
+      const read = BigInt(label.dataset.seq) <= through;
+      label.textContent = read ? '已讀' : '未讀';
+      label.classList.toggle('is-read', read);
+      label.setAttribute('aria-label', read ? '對方已讀' : '對方未讀');
+    }
+  }
+
   async function openMessagesPage(pairId = null) {
     const version = ++dmPageVersion;
     dmPairId = pairId;
@@ -5678,6 +5712,8 @@ function editProfile(userId, name, profileData) {
     let pending = null;
     let sending = false;
     let markedThrough = 0n;
+    let peerReadThrough = 0n;
+    const readEvents = new AbortController();
     let markingRead = false;
     let peerIdentity = '';
     let peerName = '卡友';
@@ -5689,21 +5725,35 @@ function editProfile(userId, name, profileData) {
       text => { composeStatus.textContent = text; });
     composeRow.append(emoji, attachments.trigger, label, send);
     form.prepend(attachments.root);
-    dmComposerDispose = () => { closeEmojiFor(form); attachments.dispose(); };
+    dmComposerDispose = () => { readEvents.abort(); closeEmojiFor(form); attachments.dispose(); };
 
     async function markRead() {
-      if (!isCurrent() || document.hidden || list.scrollHeight-list.scrollTop-list.clientHeight > 32 || !cache.size) return;
-      const latest = [...cache.values()].reduce((a, b) => BigInt(a.seq)>BigInt(b.seq) ? a : b);
-      if (markingRead || BigInt(latest.seq) <= markedThrough) return;
+      if (!isCurrent() || document.hidden || !document.hasFocus() || document.querySelector('dialog[open]')) return;
+      if (activeEmojiControl && form.contains(activeEmojiControl.root)) return;
+      const topInset = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0;
+      const through = visibleDmReadSequence(list, window.innerHeight, topInset);
+      if (markingRead || through <= markedThrough) return;
       markingRead = true;
+      let committed = false;
       try {
-        await dmCall('read', { pair_id: pairId, through_seq: latest.seq });
-        markedThrough = BigInt(latest.seq);
+        await dmCall('read', { pair_id: pairId, through_seq: through.toString() });
+        markedThrough = through;
+        committed = true;
         if (isCurrent()) refreshDmBadge();
-      } catch { /* A later refresh retries marking the rendered messages as read. */ }
-      finally { markingRead = false; }
+      } catch { /* A later refresh or scroll retries without changing the local marker. */ }
+      finally {
+        markingRead = false;
+        if (committed && isCurrent()) markRead();
+      }
     }
-    list.addEventListener('scroll', markRead);
+    list.addEventListener('scroll', markRead, { passive: true, signal: readEvents.signal });
+    list.addEventListener('load', markRead, { capture: true, signal: readEvents.signal });
+    window.addEventListener('scroll', markRead, { passive: true, signal: readEvents.signal });
+    window.addEventListener('resize', markRead, { passive: true, signal: readEvents.signal });
+    window.addEventListener('focus', () => { if (isCurrent()) loadMessages(); }, { signal: readEvents.signal });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isCurrent()) loadMessages();
+    }, { signal: readEvents.signal });
 
     async function loadMessages(loadOlder = false) {
       if (loading || !isCurrent()) return;
@@ -5724,6 +5774,8 @@ function editProfile(userId, name, profileData) {
           list.setAttribute('aria-label', '與' + peerName + '的對話');
           peerIdentity = identityKey;
         }
+        const peerMarker = BigInt(data.peer_read_through || '0');
+        if (peerMarker > peerReadThrough) peerReadThrough = peerMarker;
         active = data.active;
         availability.textContent = active ? '卡友・可傳送訊息' : '已停止聊天・僅可查看歷史訊息';
         input.disabled = !active || sending;
@@ -5749,6 +5801,9 @@ function editProfile(userId, name, profileData) {
               previousDay = day;
             }
             const row = element('div', '', message.mine ? 'dm-message dm-mine' : 'dm-message');
+            row.dataset.seq = String(message.seq);
+            row.dataset.mine = String(Boolean(message.mine));
+            row.dataset.photoCount = String(message.image_paths?.length || 0);
             const content = element('div', '', 'dm-message-content');
             if (!message.mine) {
               row.append(memberProfileLink(peerUserId, peerName, peerAvatarUrl, true, true));
@@ -5768,13 +5823,22 @@ function editProfile(userId, name, profileData) {
                 if (media.isConnected && nearBottom && !loadOlder) list.scrollTop = list.scrollHeight;
               });
             }
-            content.append(time);
+            const metadata = element('div', '', 'dm-message-meta');
+            metadata.append(time);
+            if (message.mine) {
+              const receipt = element('span', '', 'dm-read-receipt');
+              receipt.dataset.dmReceipt = '';
+              receipt.dataset.seq = String(message.seq);
+              metadata.append(receipt);
+            }
+            content.append(metadata);
             row.append(content);
             list.append(row);
           }
           if (loadOlder) list.scrollTop += list.scrollHeight-priorHeight;
           else if (nearBottom) list.scrollTop = list.scrollHeight;
         }
+        paintDmReadReceipts(list, peerReadThrough);
         firstLoad = false;
         if (!sending) status.textContent = '';
         await markRead();
