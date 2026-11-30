@@ -712,6 +712,21 @@
       font-size: 15px; line-height: 1.7; white-space: nowrap;
       overflow: hidden; text-overflow: ellipsis; min-width: 0;
     }
+
+    .draw-friend { display: flex; gap: 12px; align-items: flex-start; padding: 14px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-inset); }
+    .draw-friend > .dm-avatar { width: 44px; height: 44px; flex: 0 0 44px; }
+    .draw-friend-copy { flex: 1; min-width: 0; }
+    .draw-friend-name { margin: 0; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+    .draw-friend-info, .draw-friend-bio { margin: 3px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+    .draw-friend-bio { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .draw-friend-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .draw-friend-actions .btn { padding: 7px 10px; font-size: 14px; min-height: 34px; }
+    .draw-friend:last-child { margin-bottom: 0; }
+    @media (max-width: 450px) {
+      .draw-friend { gap: 10px; padding: 12px; }
+      .draw-friend > .dm-avatar { width: 38px; height: 38px; flex-basis: 38px; }
+      .draw-friend-actions { gap: 6px; }
+    }
   </style>
 </head>
 <body>
@@ -3125,7 +3140,34 @@ function editProfile(userId, name, profileData) {
     if (alreadyRevealed) finish();
   }
 
+
+  function renderCompactFriend(pair) {
+    const section = element('section', '', 'draw-friend');
+    const person = pair.person;
+    const copy = element('div', '', 'draw-friend-copy');
+    const name = element('h3', person.display_name || '會員', 'draw-friend-name');
+    const info = element('p', [person.occupation, person.city].filter(Boolean).join('・'), 'draw-friend-info');
+    copy.append(name, info);
+    if (person.bio?.trim()) {
+      const bio = element('p', person.bio.replace(/\s+/g, ' ').trim(), 'draw-friend-bio');
+      bio.title = person.bio;
+      copy.append(bio);
+    }
+    const controls = element('div', '', 'draw-friend-actions');
+    controls.append(action('傳送私訊', () => openMessagesPage(pair.id)),
+      action('解除卡友', () => {
+        if (confirm('確定解除這段卡友關係？')) return performCardAction('end_friend', pair.id);
+      }),
+      action('封鎖', () => {
+        if (confirm('封鎖後會解除卡友及邀請，雙方不再互相配對。')) return performCardAction('block', pair.id);
+      }));
+    copy.append(controls);
+    section.append(dmAvatar(person.display_name, person.avatar_url), copy);
+    return section;
+  }
+
   function renderDrawCard(pair, participating) {
+    if (pair.matched_at && pair.person && pair.available) return renderCompactFriend(pair);
     const section = card(pair.matched_at ? '卡友' : pair.current ? '今天的卡片' : '待回應的卡片');
     if (!pair.person || !pair.available) {
       section.append(element('p', '這張卡片目前無法互動。對方可能已略過或暫停參加。', 'small-note'));
