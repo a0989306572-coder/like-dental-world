@@ -863,6 +863,55 @@
     .feed-comment-preview-row { cursor: pointer; }
     .discussion-identity .comment-profile-name { font-size: 14px; }
 
+
+    .tooth-draw { background: radial-gradient(ellipse at 50% 35%, #5c345d35, transparent 70%), var(--surface-inset); }
+    .tooth-draw-title { font-size: clamp(20px, 4vw, 25px); line-height: 1.5; margin: 0 0 8px; }
+    .tooth-draw-hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; line-height: 1.7; }
+    .tooth-draw-arena { position: relative; min-width: 0; padding-top: 4px; }
+    .tooth-draw-mouth { position: relative; width: min(100%, 520px); aspect-ratio: 1.4; margin: 0 auto 14px; filter: drop-shadow(0 14px 25px #0003); }
+    .tooth-mouth-art { position: absolute; inset: 0; pointer-events: none; }
+    .tooth-mouth-art > svg { display: block; width: 100%; height: 100%; }
+    .tooth-choice { position: absolute; left: var(--tooth-x); top: var(--tooth-y); width: 9%; height: 23%; min-width: 24px; min-height: 38px; padding: 0; border: 0; border-radius: 12px; background: transparent; transform: translate(-50%, -50%) rotate(var(--tooth-angle)); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; z-index: 1; }
+    .tooth-graphic { display: block; width: 100%; height: 100%; transform-origin: 50% 45%; filter: drop-shadow(0 3px 2px #0003); }
+    .tooth-graphic > svg { display: block; width: 100%; height: 100%; }
+    .tooth-choice.is-upper .tooth-graphic > svg { transform: rotate(180deg); }
+    .tooth-choice:not(:disabled):hover .tooth-graphic { transform: translateY(-4px) scale(1.1); filter: drop-shadow(0 0 7px #b8d2fabb); }
+    .tooth-choice:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; background: #75a7f433; }
+    .tooth-choice:disabled { cursor: default; opacity: 1; }
+    .tooth-choice.is-picked { z-index: 3; }
+    .tooth-choice.is-picked .tooth-graphic { animation: tooth-extract 1.05s ease-in-out both; }
+    .tooth-draw-burst { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 4; visibility: hidden; }
+    .tooth-draw-burst > span { position: absolute; color: #b8d2fa; font-size: 25px; opacity: 0; }
+    .has-picked-tooth .tooth-draw-burst { visibility: visible; }
+    .has-picked-tooth .tooth-draw-burst > span { animation: tooth-burst .75s .3s ease-out both; }
+    .tooth-draw-mouth[hidden], .tooth-draw .draw-reveal-stage[hidden], .tooth-draw-hint[hidden] { display: none; }
+    .tooth-draw .draw-reveal-stage { margin: 12px auto 20px; }
+    .tooth-card-emblem { transform: rotate(-8deg); }
+    .tooth-card-emblem > svg { width: 47px; height: 64px; }
+    .tooth-draw.is-spinning .draw-reveal-stage { animation: tooth-card-emerge .55s cubic-bezier(.2,.8,.3,1) both, draw-card-aura 2.8s ease-in-out both; }
+    @keyframes tooth-extract {
+      0% { transform: translateY(0) rotate(0); opacity: 1; }
+      14% { transform: translateY(0) rotate(-10deg); }
+      28% { transform: translateY(0) rotate(10deg); }
+      43% { transform: translateY(var(--tooth-tug)) rotate(-7deg) scale(1.12); }
+      61% { transform: translateY(-22px) rotate(9deg) scale(1.3); opacity: 1; }
+      100% { transform: translateY(-108px) rotate(-18deg) scale(.9); opacity: 0; }
+    }
+    @keyframes tooth-burst {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
+      30% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--burst-x), var(--burst-y)) scale(1.15); }
+    }
+    @keyframes tooth-card-emerge {
+      from { opacity: 0; transform: translateY(55px) scale(.45); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tooth-choice.is-picked .tooth-graphic, .has-picked-tooth .tooth-draw-burst > span,
+      .tooth-draw.is-spinning .draw-reveal-stage { animation: none; }
+      .tooth-choice:not(:disabled):hover .tooth-graphic { transform: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -3614,76 +3663,143 @@ function editProfile(userId, name, profileData) {
 
   const revealedDrawCards = new Set();
 
+
   function appendDrawReveal(section, pair, details, controls) {
     const userId = currentUser?.id;
-    const key = 'goddenworld:card-reveal:' + userId + ':' + pair.id;
-    const remember = () => {
-      revealedDrawCards.add(key);
-      try { sessionStorage.setItem(key, '1'); } catch { /* Reveals still work when storage is unavailable. */ }
-    };
+    const key = 'goddenworld:tooth-reveal:' + userId + ':' + pair.id;
     let alreadyRevealed = revealedDrawCards.has(key);
-    try { alreadyRevealed ||= sessionStorage.getItem(key) === '1'; } catch { /* Use in-memory state. */ }
-    const shell = element('div', '', 'draw-reveal');
+    try { alreadyRevealed ||= sessionStorage.getItem(key) === '1'; } catch { /* In-memory reveals remain available. */ }
+    const shell = element('div', '', 'draw-reveal tooth-draw');
+    const headline = element('h3', '選一顆牙，拔出今天的相遇', 'tooth-draw-title');
+    const hint = element('p', '點選任一顆牙齒，開始揭曉今天的卡友。', 'tooth-draw-hint');
+    const arena = element('div', '', 'tooth-draw-arena');
+    const mouth = element('div', '', 'tooth-draw-mouth');
+    mouth.setAttribute('role', 'group');
+    mouth.setAttribute('aria-label', '張嘴的口腔，請選一顆牙齒抽卡');
+    const illustration = element('div', '', 'tooth-mouth-art');
+    illustration.setAttribute('aria-hidden', 'true');
+    illustration.innerHTML = '<svg viewBox="0 0 560 400" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="mouthLip" x2="0" y2="1"><stop stop-color="#df9aab"/><stop offset="1" stop-color="#ac5e7b"/></linearGradient><radialGradient id="mouthInside"><stop stop-color="#49283e"/><stop offset="1" stop-color="#241c32"/></radialGradient></defs><path d="M20 195C20 76 132 20 280 36C428 20 540 76 540 195C540 326 427 382 280 364C133 382 20 326 20 195Z" fill="url(#mouthLip)"/><path d="M50 195C50 100 140 66 280 78C420 66 510 100 510 195C510 285 418 329 280 320C142 329 50 285 50 195Z" fill="url(#mouthInside)"/><path d="M65 167C82 90 171 83 280 96C389 83 478 90 495 167L470 181C441 124 366 123 280 132C194 123 119 124 90 181Z" fill="#b96d87"/><path d="M65 233C87 304 176 322 280 306C384 322 473 304 495 233L468 221C438 273 364 282 280 270C196 282 122 273 92 221Z" fill="#b96d87"/><path d="M164 279C170 222 221 208 280 221C339 208 390 222 396 279C356 308 204 308 164 279Z" fill="#9e607d"/><path d="M280 228V270" stroke="#7c4868" stroke-width="4" stroke-linecap="round"/><path d="M83 81C123 51 167 47 206 51" fill="none" stroke="#f5c2cc" stroke-opacity=".65" stroke-width="8" stroke-linecap="round"/><ellipse cx="32" cy="206" rx="11" ry="22" fill="#f0aec0" fill-opacity=".5"/><ellipse cx="528" cy="206" rx="11" ry="22" fill="#f0aec0" fill-opacity=".5"/></svg>';
+    mouth.append(illustration);
+    const toothSvg = '<svg viewBox="0 0 52 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M26 9C16 3 5 8 5 22C5 34 10 42 12 58C13 70 18 73 22 59L26 43L30 59C34 73 39 70 40 58C42 42 47 34 47 22C47 8 36 3 26 9Z" fill="#fff7e7" stroke="#dec9b6" stroke-width="2"/><path d="M12 20C12 13 17 12 21 13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M25 13L29 16" stroke="#e4d3c1" stroke-width="2" stroke-linecap="round"/></svg>';
+    const xs = [17, 26, 35, 44, 56, 65, 74, 83];
+    const ys = [39, 31, 27, 25, 25, 27, 31, 39];
+    const angles = [-23, -16, -9, -3, 3, 9, 16, 23];
+    const teeth = [];
+    for (const upper of [true, false]) {
+      for (let i = 0; i < xs.length; i++) {
+        const tooth = element('button', '', 'tooth-choice' + (upper ? ' is-upper' : ' is-lower'));
+        tooth.type = 'button';
+        const label = (upper ? '上排' : '下排') + '第 ' + (i + 1) + ' 顆牙齒';
+        tooth.setAttribute('aria-label', label + '，點選揭曉今日卡片');
+        tooth.title = label;
+        tooth.style.setProperty('--tooth-x', xs[i] + '%');
+        tooth.style.setProperty('--tooth-y', (upper ? ys[i] : 100 - ys[i]) + '%');
+        tooth.style.setProperty('--tooth-angle', (upper ? angles[i] : -angles[i]) + 'deg');
+        tooth.style.setProperty('--tooth-tug', upper ? '20px' : '-20px');
+        const graphic = element('span', '', 'tooth-graphic');
+        graphic.innerHTML = toothSvg;
+        tooth.append(graphic);
+        tooth.addEventListener('click', () => chooseTooth(tooth, graphic));
+        teeth.push(tooth);
+        mouth.append(tooth);
+      }
+    }
+    const burst = element('div', '', 'tooth-draw-burst');
+    burst.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 4; i++) {
+      const star = element('span', '✦');
+      star.style.setProperty('--burst-x', [-65, 65, -35, 35][i] + 'px');
+      star.style.setProperty('--burst-y', [-45, -35, 45, 55][i] + 'px');
+      burst.append(star);
+    }
+    mouth.append(burst);
+
     const stage = element('div', '', 'draw-reveal-stage');
+    stage.hidden = true;
     const rotor = element('div', '', 'draw-reveal-rotor');
     const back = element('div', '', 'draw-reveal-face draw-reveal-back');
     back.setAttribute('aria-hidden', 'true');
-    const emblem = element('span', '✧', 'draw-reveal-emblem');
-    back.append(emblem, element('strong', '牙科圈的相遇'), element('small', 'GODDENWORLD'));
+    const emblem = element('span', '', 'draw-reveal-emblem tooth-card-emblem');
+    emblem.innerHTML = toothSvg;
+    back.append(emblem, element('strong', '拔出一張相遇'), element('small', 'GODDENWORLD'));
     const front = element('div', '', 'draw-reveal-face draw-reveal-front');
     front.append(renderPerson(pair.person));
     front.inert = true;
     front.setAttribute('aria-hidden', 'true');
     rotor.append(back, front);
     stage.append(rotor);
-    const caption = element('p', '今天的相遇，等你親手揭曉。', 'draw-reveal-caption');
+    arena.append(mouth, stage);
+    const caption = element('p', '每顆牙齒都可以點選，今天會遇見誰呢？', 'draw-reveal-caption');
     caption.setAttribute('role', 'status');
     const result = element('div', '', 'draw-reveal-result');
     result.hidden = true;
     result.append(details, controls);
     let started = false;
+    let spinning = false;
     let finished = false;
-    let fallback;
-    const finish = (moveFocus = false) => {
+    let extractionFallback;
+    let flipFallback;
+    const sameUser = () => currentUser?.id === userId && activeNav === 'cardsNav';
+
+    function finish(moveFocus = false) {
       if (finished) return;
+      clearTimeout(extractionFallback);
+      clearTimeout(flipFallback);
+      if (!sameUser()) return;
       finished = true;
-      clearTimeout(fallback);
+      mouth.hidden = true;
+      stage.hidden = false;
       shell.classList.remove('is-spinning');
       shell.classList.add('is-revealed');
       shell.setAttribute('aria-busy', 'false');
       front.inert = false;
       front.removeAttribute('aria-hidden');
       result.hidden = false;
-      reveal.hidden = true;
+      headline.textContent = '今天的卡友，揭曉！';
+      hint.hidden = true;
       caption.textContent = '今日卡片已揭曉，打個招呼吧。';
-      if (shell.isConnected && activeNav === 'cardsNav' && currentUser?.id === userId) {
-        remember();
+      if (shell.isConnected) {
+        revealedDrawCards.add(key);
+        try { sessionStorage.setItem(key, '1'); } catch { /* In-memory state still prevents repeat reveals. */ }
         if (moveFocus) {
           front.tabIndex = -1;
           front.focus({ preventScroll: true });
         }
       }
-    };
-    const reveal = element('button', '揭曉今日卡片', 'btn btn-primary');
-    reveal.type = 'button';
-    reveal.addEventListener('click', () => {
-      if (started || finished) return;
-      started = true;
-      reveal.disabled = true;
-      shell.setAttribute('aria-busy', 'true');
-      caption.textContent = '正在揭曉，準備認識新朋友…';
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        finish(true);
-        return;
-      }
+    }
+
+    function startCard() {
+      if (!started || spinning || finished || !sameUser() || !shell.isConnected) return;
+      spinning = true;
+      clearTimeout(extractionFallback);
+      mouth.hidden = true;
+      stage.hidden = false;
+      caption.textContent = '卡片出現了，正在翻轉揭曉…';
+      shell.classList.add('is-spinning');
       rotor.addEventListener('animationend', event => {
         if (event.target === rotor && event.animationName === 'draw-card-turn') finish(true);
       });
-      shell.classList.add('is-spinning');
-      fallback = setTimeout(() => finish(true), 3200);
-    });
-    reveal.className = 'btn btn-primary';
-    shell.append(stage, reveal, caption, result);
+      flipFallback = setTimeout(() => finish(true), 3200);
+    }
+
+    function chooseTooth(tooth, graphic) {
+      if (started || finished || !sameUser() || !shell.isConnected) return;
+      started = true;
+      for (const item of teeth) item.disabled = true;
+      shell.setAttribute('aria-busy', 'true');
+      caption.textContent = '牙齒搖一搖，今天的相遇就要出現了…';
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { finish(true); return; }
+      tooth.classList.add('is-picked');
+      shell.classList.add('has-picked-tooth');
+      burst.style.left = tooth.style.getPropertyValue('--tooth-x');
+      burst.style.top = tooth.style.getPropertyValue('--tooth-y');
+      graphic.addEventListener('animationend', event => {
+        if (event.target === graphic && event.animationName === 'tooth-extract') startCard();
+      });
+      extractionFallback = setTimeout(startCard, 1200);
+    }
+
+    shell.append(headline, hint, arena, caption, result);
     section.append(shell);
     if (alreadyRevealed) finish();
   }
