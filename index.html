@@ -658,9 +658,18 @@
     .discussion-thread > summary { cursor: pointer; padding: 8px 0; color: var(--blue); font-size: 14px; }
     .discussion-thread .discussion-comment:last-child { border-bottom: 0; padding-bottom: 0; }
     .discussion-thread .discussion-body, .discussion-thread .discussion-actions, .discussion-thread .discussion-reply-to { margin-left: 0; }
-    .discussion-compose { background: var(--surface-inset); padding: 16px; border-radius: 14px; margin-top: 20px; }
+    .discussion-compose { background: var(--surface-inset); padding: 12px; border-radius: 14px; margin-top: 16px; gap: 8px; }
     .discussion-compose label { font-size: 14px; }
-    .discussion-compose textarea { font: inherit; font-size: 16px; min-height: 88px; resize: vertical; }
+    .discussion-compose textarea { font: inherit; font-size: 16px; min-height: 56px; resize: vertical; }
+    .discussion-compose-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+    .discussion-compose-toolbar .emoji-toolbar { display: contents; }
+    .discussion-compose-toolbar .emoji-toggle, .comment-image-trigger { padding: 7px 10px; min-height: 40px; font-size: 14px; }
+    .discussion-compose-toolbar .comment-image-trigger { order: 1; }
+    .discussion-compose-toolbar .dialog-actions { order: 2; margin: 0 0 0 auto; gap: 6px; }
+    .discussion-compose-toolbar .dialog-actions .btn { padding: 7px 12px; min-height: 40px; font-size: 14px; }
+    .discussion-compose-toolbar .emoji-panel { order: 3; flex: 0 0 100%; width: 100%; min-width: 0; margin: 0; }
+    .discussion-compose .discussion-message { margin: 0; font-size: 12px; }
+    .discussion-compose .discussion-message:empty { display: none; }
     .discussion-compose .dialog-actions { justify-content: flex-end; }
     .discussion-message { color: var(--muted); font-size: 14px; line-height: 1.6; }
     .article-reader button:focus-visible, .article-preview button:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
@@ -791,10 +800,11 @@
     .profile-article-list > h2 { padding: 18px 20px 0; }
     .profile-article-list > .small-note { padding: 0 20px 18px; }
     .profile-article-list .article-preview h2 { font-size: 20px; margin: 0 0 12px; padding: 0; }
-    .comment-attachments { min-width: 0; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }
-    .comment-image-label { display: block; color: var(--accent-text); font-size: 14px; }
-    .comment-image-label input { display: block; width: 100%; margin-top: 8px; font-size: 14px; }
-    .comment-attachments .post-image-previews { margin-top: 10px; }
+    .comment-attachments { min-width: 0; }
+    .comment-attachments[hidden] { display: none; }
+    .comment-attachments .post-image-previews { grid-template-columns: repeat(auto-fill, 72px); gap: 8px; margin: 0; }
+    .comment-attachments .post-image-label { font-size: 11px; }
+    .comment-attachments .post-image-remove { font-size: 11px; padding: 3px 5px; }
     .comment-attachments .post-image-previews:empty { display: none; }
     .comment-image-gallery { grid-template-columns: repeat(auto-fit, minmax(95px, 140px)); gap: 10px; margin: 12px 0 16px 42px; }
     .comment-image-gallery img { height: 112px; object-fit: cover; border-radius: 10px; }
@@ -2632,15 +2642,19 @@ function appendForumForm(label, buttonText, length, handler) {
 
   function createCommentAttachments(ownerId, isCurrent, onState, onMessage) {
     const root = element('div', '', 'comment-attachments');
-    const pickerLabel = element('label', '加入圖片（最多 4 張）', 'comment-image-label');
+    const trigger = element('button', '▧ 圖片', 'btn btn-light comment-image-trigger');
+    trigger.type = 'button';
+    trigger.title = '最多 4 張 JPG、PNG、WebP，每張原始檔限 10 MB；可只傳圖片。';
+    trigger.setAttribute('aria-label', '加入圖片，最多 4 張');
     const fileInput = element('input');
     fileInput.type = 'file';
     fileInput.accept = 'image/jpeg,image/png,image/webp';
     fileInput.multiple = true;
-    pickerLabel.append(fileInput);
-    const hint = element('p', '支援 JPG、PNG、WebP，每張原始檔限 10 MB；可只傳圖片。', 'post-image-hint');
+    fileInput.hidden = true;
+    fileInput.setAttribute('aria-label', '選擇留言圖片');
+    trigger.addEventListener('click', () => { if (!locked && !processing && !disposed) fileInput.click(); });
     const previews = element('div', '', 'post-image-previews');
-    root.append(pickerLabel, hint, previews);
+    root.append(fileInput, previews);
     let items = [];
     let processing = false;
     let locked = false;
@@ -2653,6 +2667,9 @@ function appendForumForm(label, buttonText, length, handler) {
     function render() {
       previews.replaceChildren();
       fileInput.disabled = locked || processing || disposed;
+      trigger.disabled = fileInput.disabled;
+      trigger.textContent = processing ? '處理中…' : '▧ 圖片' + (items.length ? ' ' + items.length + '/4' : '');
+      root.hidden = items.length === 0;
       items.forEach((item, index) => {
         const tile = element('div', '', 'post-image-tile');
         const image = element('img');
@@ -2674,7 +2691,7 @@ function appendForumForm(label, buttonText, length, handler) {
       });
     }
     const controller = {
-      root, get count() { return items.length; }, get processing() { return processing; },
+      root, trigger, get count() { return items.length; }, get processing() { return processing; },
       lock(value) { locked = value; render(); },
       clear(saved = false) {
         generation++;
@@ -2773,7 +2790,7 @@ function appendForumForm(label, buttonText, length, handler) {
       const replyName = parent ? profiles.get(parent.user_id)?.display_name || '匿名會員' : '';
       const label = element('label', parent ? '回覆 ' + replyName : '留下你的想法');
       const input = element('textarea');
-      input.rows = 3;
+      input.rows = 2;
       input.maxLength = 5000;
       input.required = false;
       input.placeholder = parent ? '輸入回覆內容…' : '一起加入討論…';
@@ -2790,7 +2807,9 @@ function appendForumForm(label, buttonText, length, handler) {
       const attachments = createCommentAttachments(ownerId, isCurrent,
         () => { submit.disabled = busy || attachments.processing; },
         text => { localMessage.textContent = text; });
-      form.append(label, createEmojiToolbar(input), attachments.root, controls, localMessage);
+      const toolbar = element('div', '', 'discussion-compose-toolbar');
+      toolbar.append(createEmojiToolbar(input), attachments.trigger, controls);
+      form.append(label, attachments.root, toolbar, localMessage);
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const body = input.value.trim();
