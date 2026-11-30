@@ -1090,6 +1090,11 @@
       .board-follow-header { padding: 14px; }
       .dm-conversation-open { font-size: 11px; padding-left: 4px; }
     }
+    .bookmark-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; padding: 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+    .bookmark-toggle:hover { color: var(--blue); background: var(--accent-soft); }
+    .bookmark-toggle[aria-pressed="true"] { color: var(--blue); }
+    .bookmark-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+    .bookmark-toggle svg { display: block; width: 24px; height: 24px; }
   </style>
 </head>
 <body>
@@ -1556,21 +1561,24 @@
   }
 
   // The legacy action key "follow" now represents a private saved article.
+  function paintBookmarkButton(button) {
+    const saved = memberActions.has(button.dataset.bookmarkId + ':follow');
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="' + (saved ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4Z"/></svg>';
+    button.setAttribute('aria-pressed', String(saved));
+    button.setAttribute('aria-label', (saved ? '取消收藏：' : '收藏文章：') + button.dataset.bookmarkTitle);
+    button.title = saved ? '取消收藏' : '收藏';
+  }
+
   function bookmarkButton(post) {
     const button = action('', async () => {
       if (memberActions.has(post.id + ':follow') && !confirm('確定取消收藏「' + post.title + '」？')) return;
       await changeAction(post.id, 'follow', button, null);
-      document.querySelectorAll('[data-bookmark-id]').forEach(node => {
-        const saved = memberActions.has(node.dataset.bookmarkId + ':follow');
-        node.textContent = saved ? '▣ 已收藏' : '▢ 收藏';
-        node.setAttribute('aria-pressed', String(saved));
-      });
+      document.querySelectorAll('[data-bookmark-id]').forEach(paintBookmarkButton);
     });
+    button.classList.add('bookmark-toggle');
     button.dataset.bookmarkId = post.id;
-    const saved = memberActions.has(post.id + ':follow');
-    button.textContent = saved ? '▣ 已收藏' : '▢ 收藏';
-    button.setAttribute('aria-pressed', String(saved));
-    button.setAttribute('aria-label', '收藏文章：' + post.title);
+    button.dataset.bookmarkTitle = post.title;
+    paintBookmarkButton(button);
     return button;
   }
 
