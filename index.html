@@ -706,6 +706,12 @@
       .article-thumbnail { width: 88px; height: 88px; flex-basis: 88px; border-radius: 12px; }
     }
 
+
+    .member-post.article-preview .article-excerpt {
+      display: block; margin: -4px 0 16px; color: var(--muted);
+      font-size: 15px; line-height: 1.7; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    }
   </style>
 </head>
 <body>
@@ -1591,7 +1597,10 @@ function refreshMembership(userId) {
     title.append(link);
     const layout = element('div', '', 'article-preview-layout');
     const copy = element('div', '', 'article-preview-copy');
-    copy.append(title, previewCounts(post));
+    copy.append(title);
+    const excerpt = (post.body || '').replace(/\s+/g, ' ').trim();
+    if (excerpt) copy.append(element('p', excerpt, 'article-excerpt'));
+    copy.append(previewCounts(post));
     layout.append(copy);
     if (post.image_paths?.length) {
       const thumbnail = action('', () => openPost(post));
