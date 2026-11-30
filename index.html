@@ -1174,7 +1174,25 @@
       .board-cover-description { font-size: 13px; }
     }
     @media (prefers-reduced-motion: reduce) { .board-follow-tile { transition: none; } .board-follow-tile:hover { transform: none; } }
-  </style>
+  
+    .article-page { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); overflow: hidden; }
+    .article-page[hidden] { display: none; }
+    .article-page-navigation { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 28px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .article-page #articlePageMessage { margin: 0; padding: 0 28px; }
+    .article-page #articlePageMessage:empty { display: none; }
+    .article-page .article-detail { padding: 28px 32px 0; }
+    .article-page .discussion-section { margin: 24px 32px 32px; }
+    .article-page .article-content { font-size: 17px; line-height: 1.9; overflow-wrap: anywhere; }
+    .article-page-navigation .btn { background: transparent; padding-left: 0; }
+    @media (max-width: 650px) {
+      .article-page { border-radius: 14px; }
+      .article-page-navigation { padding: 12px 18px; }
+      .article-page .article-detail { padding: 20px 18px 0; }
+      .article-page .discussion-section { margin: 22px 18px; }
+      .article-page .article-content { font-size: 16px; }
+    }
+
+</style>
 </head>
 <body>
   <header class="topbar">
@@ -1211,6 +1229,11 @@
 
       <section class="center-col">
         <section class="nav-page" id="navPage" hidden></section>
+        <section id="articlePage" class="article-page" hidden aria-label="文章內容">
+          <nav class="article-page-navigation" aria-label="文章導覽"><button type="button" class="btn btn-light" id="articleBack">‹ 返回上一頁</button><span>文章</span></nav>
+          <p id="articlePageMessage" class="dialog-message" role="status"></p>
+          <div id="articlePageContent"></div>
+        </section>
         <div id="homeView">
         <section class="hero hero-animated">
           <div>
@@ -1879,7 +1902,6 @@ let memberCommentActions = new Set();
   }
 
   function showForum(title) {
-    disposeCommentAttachments();
     forumViewVersion++;
     forumDialog.classList.remove('article-reader');
     authDialog.close();
@@ -1907,7 +1929,7 @@ let memberCommentActions = new Set();
       try {
         await handler();
       } catch (error) {
-        const target = forumDialog.open ? forumMessage : navPage.hidden ? feedMessage
+        const target = forumDialog.open ? forumMessage : !articlePage.hidden ? articlePageMessage : navPage.hidden ? feedMessage
           : navPage.querySelector('[role="status"]');
         target.textContent = error.code === '42501' ? '目前帳號沒有這項權限。' : '操作失敗，請稍後再試。';
       } finally {
@@ -2021,6 +2043,7 @@ function refreshMembership(userId) {
         await loadSocialFollows();
         await loadMemberPosts();
 
+        if (!articlePage.hidden) { await openPost(articlePagePost); return; }
         if (activeNav === 'profileNav') openProfilePage();
         if (activeNav === 'cardsNav') openCardsPage();
         if (activeNav === 'messagesNav') openMessagesPage(dmPairId);
@@ -3175,6 +3198,7 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function openNavPage(id, title) {
+    leaveArticlePage();
     activeNav = id;
     homeView.hidden = true;
     navPage.hidden = false;
@@ -3188,6 +3212,7 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function showFeed(board = '全部', nav = 'homeNav') {
+    leaveArticlePage();
     activeNav = nav;
     navPage.hidden = true;
     homeView.hidden = false;
@@ -3292,14 +3317,73 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
 
-  async function openPost(post, jumpToComments = false, focusCommentId = null) {
-    showForum('文章');
-    forumDialog.classList.add('article-reader');
-    const version = forumViewVersion;
+  const articlePage = document.getElementById('articlePage');
+  const articlePageContent = document.getElementById('articlePageContent');
+  const articlePageMessage = document.getElementById('articlePageMessage');
+  const siteTitle = document.title;
+  let articlePageVersion = 0;
+  let articlePagePost = null;
+  let articleReturn = null;
+
+  function articleRouteId() {
+    return location.hash.match(/^#post\/([a-zA-Z0-9-]+)$/)?.[1] || null;
+  }
+
+  function leaveArticlePage(clearRoute = true, restoreScroll = false) {
+    if (!articlePage.hidden) {
+      articlePageVersion++;
+      disposeCommentAttachments();
+      closeEmojiFor(articlePage);
+      articlePage.querySelectorAll('.youtube-frame').forEach(frame => frame.remove());
+      articlePage.hidden = true;
+      articlePagePost = null;
+      document.title = articleReturn?.title || siteTitle;
+      homeView.hidden = articleReturn?.homeHidden ?? false;
+      navPage.hidden = articleReturn?.navHidden ?? true;
+      const top = articleReturn?.scroll ?? 0;
+      articleReturn = null;
+      if (restoreScroll) window.scrollTo({ top, behavior: 'instant' });
+    }
+    if (clearRoute && articleRouteId()) history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  function returnFromArticle() {
+    if (history.state?.forumArticle && articleReturn) history.back();
+    else leaveArticlePage(true, true);
+  }
+
+  document.getElementById('articleBack').addEventListener('click', returnFromArticle);
+  window.addEventListener('hashchange', () => {
+    const id = articleRouteId();
+    if (id) openPost({ id }, false, null, false);
+    else leaveArticlePage(false, true);
+  });
+
+  async function openPost(post, jumpToComments = false, focusCommentId = null, navigate = true) {
+    if (!post?.id) return;
+    if (articlePage.hidden) {
+      articleReturn = { homeHidden: homeView.hidden, navHidden: navPage.hidden, scroll: window.scrollY, title: document.title };
+    }
+    if (navigate && articleRouteId() !== String(post.id)) {
+      history.pushState({ forumArticle: true }, '', '#post/' + encodeURIComponent(post.id));
+    }
+    disposeCommentAttachments();
+    closeEmojiFor(articlePage);
+    if (forumDialog.open) forumDialog.close();
+    if (authDialog.open) authDialog.close();
+    articlePagePost = post;
+    homeView.hidden = true;
+    navPage.hidden = true;
+    articlePage.hidden = false;
+    articlePageContent.replaceChildren();
+    articlePageMessage.textContent = '';
+    document.title = (post.title || '文章') + '｜辣個牙科世界';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const version = ++articlePageVersion;
     const userId = currentUser?.id;
-    const isCurrent = () => version === forumViewVersion && forumDialog.open && currentUser?.id === userId;
+    const isCurrent = () => version === articlePageVersion && !articlePage.hidden && currentUser?.id === userId;
     const loading = element('p', '正在載入文章…', 'discussion-message');
-    forumContent.append(loading);
+    articlePageContent.append(loading);
     try {
       const [{ data: fullPost, error }, stats] = await Promise.all([
         supabaseClient.from('posts').select('id,user_id,title,body,board,created_at,image_paths').eq('id', post.id).is('hidden_at', null).maybeSingle(),
@@ -3312,6 +3396,8 @@ function appendForumForm(label, buttonText, length, handler) {
         return;
       }
       post = { ...post, ...fullPost };
+      articlePagePost = post;
+      document.title = post.title + '｜辣個牙科世界';
       for (const item of stats) articleStats.set(item.post_id, item);
       updatePreviewStats(post);
       const { data: profile } = await supabaseClient.from('profiles').select('display_name,avatar_url').eq('id', post.user_id).maybeSingle();
@@ -3359,7 +3445,7 @@ function appendForumForm(label, buttonText, length, handler) {
               if (previous === key) memberActions.delete(post.id + ':like');
               else memberActions.add(post.id + ':like');
               updatePreviewStats(post);
-              forumMessage.textContent = '';
+              articlePageMessage.textContent = '';
             } finally {
               reacting = false;
               if (isCurrent()) renderReactions();
@@ -3378,12 +3464,12 @@ function appendForumForm(label, buttonText, length, handler) {
       tools.append(bookmarkButton(post, true));
       if (accessLevel >= 1) tools.append(action('檢舉', () => showReport(post)));
       if (accessLevel >= 1 && post.user_id === currentUser?.id && (accessLevel >= 2 || !restrictedBoards.has(post.board))) {
-        tools.append(action('編輯文章', () => { forumDialog.close(); openWriterForMember(post); }));
+        tools.append(action('編輯文章', () => openWriterForMember(post)));
       }
       if (accessLevel === 4 || (accessLevel >= 1 && post.user_id === currentUser?.id)) {
         tools.append(action('刪除文章', async () => {
           if (await deletePost(post)) {
-            forumDialog.close();
+            leaveArticlePage(true, true);
             await loadMemberPosts();
             feedMessage.textContent = '文章已刪除。';
           }
@@ -3392,14 +3478,14 @@ function appendForumForm(label, buttonText, length, handler) {
       article.append(reactions, tools);
       const discussion = element('section', '', 'discussion-section');
       discussion.setAttribute('aria-label', '留言討論區');
-      forumContent.replaceChildren(article, discussion);
+      articlePageContent.replaceChildren(article, discussion);
       await loadDiscussion(post, discussion, isCurrent, focusCommentId);
       if (jumpToComments && !focusCommentId && isCurrent()) discussion.scrollIntoView({ block: 'start' });
     } catch {
       if (isCurrent()) {
         loading.textContent = '文章暫時無法載入，請再試一次。';
         if (loading.isConnected) loading.append(action('重新載入', () => openPost(post, jumpToComments, focusCommentId)));
-        else forumMessage.textContent = '留言暫時無法載入，請關閉文章後重新開啟。';
+        else articlePageMessage.textContent = '留言暫時無法載入，請重新整理文章。';
       }
     }
   }
@@ -3539,7 +3625,6 @@ function appendForumForm(label, buttonText, length, handler) {
     return controller;
   }
 
-  forumDialog.addEventListener('close', disposeCommentAttachments);
   forumDialog.addEventListener('close', () => {
     forumDialog.querySelectorAll('.youtube-frame').forEach(frame => frame.remove());
   });
@@ -5508,6 +5593,10 @@ function editProfile(userId, name, profileData) {
       feedMessage.textContent = '看板資料暫時無法載入，請重新整理。';
     });
     refreshMembership();
+    Promise.resolve(initialBoardLoad).then(() => {
+      const id = articleRouteId();
+      if (id && articlePage.hidden) return openPost({ id }, false, null, false);
+    }).catch(() => {});
   } else feedMessage.textContent = '論壇服務載入失敗，請重新整理。';
 </script>
 
