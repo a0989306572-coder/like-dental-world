@@ -727,6 +727,24 @@
       .draw-friend > .dm-avatar { width: 38px; height: 38px; flex-basis: 38px; }
       .draw-friend-actions { gap: 6px; }
     }
+
+    .emoji-toolbar { margin: -4px 0 4px; min-width: 0; }
+    .emoji-toggle { display: inline-flex; align-items: center; padding: 7px 10px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; color: var(--accent-text); background: var(--accent-soft); font-size: 14px; cursor: pointer; }
+    .emoji-toggle[aria-expanded="true"] { border-color: var(--blue); }
+    .emoji-panel { width: min(100%, 370px); max-width: 100%; margin-top: 10px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 8px 24px #0003; overflow: hidden; }
+    .emoji-panel[hidden], .emoji-quick[hidden] { display: none; }
+    .emoji-status { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 8px; }
+    .emoji-quick { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+    .emoji-quick-button { border: 0; background: none; padding: 5px 0; font-size: 25px; line-height: 1.2; border-radius: 6px; cursor: pointer; }
+    .emoji-quick-button:hover { background: var(--accent-soft); }
+    .emoji-picker-host { min-width: 0; }
+    .emoji-picker-host emoji-picker { width: 100%; height: min(340px, 55dvh); --background: var(--surface); --border-color: var(--line); --input-border-color: var(--line); --input-font-color: var(--ink); --input-placeholder-color: var(--muted); --outline-color: var(--blue); --button-hover-background: var(--accent-soft); --button-active-background: var(--accent-soft); --indicator-color: var(--blue); --num-columns: 8; --emoji-size: 1.6rem; }
+    @media (max-width: 450px) {
+      .emoji-picker-host emoji-picker { --num-columns: 7; --emoji-size: 1.45rem; }
+      .emoji-panel { padding: 8px; }
+      .emoji-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    }
+
   </style>
 </head>
 <body>
@@ -1443,6 +1461,144 @@ function refreshMembership(userId) {
   }
 
 
+
+  // emoji-picker-element 1.30.0 + pinned Traditional Chinese CLDR data.
+  let emojiModulePromise = null;
+  let activeEmojiControl = null;
+  let emojiPanelNumber = 0;
+  const emojiChinese = {
+    categoriesLabel: '表情分類', emojiUnsupportedMessage: '目前瀏覽器不支援彩色表情。',
+    favoritesLabel: '常用表情', loadingMessage: '載入表情中…', networkErrorMessage: '暫時無法載入表情。',
+    regionLabel: '表情符號選擇器', searchDescription: '輸入關鍵字搜尋，使用方向鍵選擇，按 Enter 插入。',
+    searchLabel: '搜尋表情，例如：開心、愛心、牙齒', searchResultsLabel: '搜尋結果',
+    skinToneDescription: '使用方向鍵選擇膚色，按 Enter 確認。',
+    skinToneLabel: '選擇膚色（目前：{skinTone}）', skinTonesLabel: '膚色',
+    skinTones: ['預設', '淺膚色', '偏淺膚色', '中等膚色', '偏深膚色', '深膚色'],
+    categories: { custom: '自訂', 'smileys-emotion': '表情與心情', 'people-body': '人物與手勢',
+      'animals-nature': '動物與自然', 'food-drink': '食物與飲品', 'travel-places': '旅行與地點',
+      activities: '活動與運動', objects: '物品', symbols: '符號', flags: '旗幟' }
+  };
+
+  function closeEmojiFor(container) {
+    if (activeEmojiControl && (!container || container.contains(activeEmojiControl.root))) activeEmojiControl.close();
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (activeEmojiControl && !event.composedPath().includes(activeEmojiControl.root)) activeEmojiControl.close();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && activeEmojiControl) {
+      event.preventDefault();
+      event.stopPropagation();
+      const control = activeEmojiControl;
+      control.close();
+      control.button.focus({ preventScroll: true });
+    }
+  }, true);
+  document.addEventListener('close', event => closeEmojiFor(event.target), true);
+  document.addEventListener('reset', event => closeEmojiFor(event.target), true);
+
+  function insertEmojiAtSelection(target, unicode, range) {
+    if (!unicode || target.disabled || target.readOnly || !target.isConnected) return false;
+    const start = Math.max(0, Math.min(target.value.length, range.start));
+    const end = Math.max(start, Math.min(target.value.length, range.end));
+    if (target.maxLength >= 0 && target.value.length - (end - start) + unicode.length > target.maxLength) return false;
+    target.setRangeText(unicode, start, end, 'end');
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+
+  function createEmojiToolbar(target) {
+    const root = element('div', '', 'emoji-toolbar');
+    const button = element('button', '☺ 表情符號', 'emoji-toggle');
+    button.type = 'button';
+    button.setAttribute('aria-expanded', 'false');
+    const panel = element('div', '', 'emoji-panel');
+    panel.id = 'emoji-panel-' + (++emojiPanelNumber);
+    panel.hidden = true;
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-label', '選擇表情符號');
+    button.setAttribute('aria-controls', panel.id);
+    const status = element('p', '', 'emoji-status');
+    status.setAttribute('role', 'status');
+    const quick = element('div', '', 'emoji-quick');
+    quick.setAttribute('aria-label', '常用表情');
+    const pickerHost = element('div', '', 'emoji-picker-host');
+    panel.append(status, quick, pickerHost);
+    root.append(button, panel);
+    let range = { start: target.value.length, end: target.value.length };
+    let loading = false;
+    let ready = false;
+    const control = { root, button, close() {
+      panel.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      if (activeEmojiControl === control) activeEmojiControl = null;
+    } };
+    function select(unicode) {
+      if (!insertEmojiAtSelection(target, unicode, range)) {
+        status.textContent = target.disabled || target.readOnly ? '送出中，請稍候。' : '剩餘字數不足，請先刪減文字。';
+        return;
+      }
+      control.close();
+      target.focus({ preventScroll: true });
+    }
+    for (const unicode of ['😀','😆','😂','🥹','😍','🥰','😎','🤔','😅','😭','😡','😱','🥳','👍','👏','🙏','💪','❤️','💕','🔥','✨','🎉','🦷','🪥']) {
+      const quickButton = element('button', unicode, 'emoji-quick-button');
+      quickButton.type = 'button';
+      quickButton.setAttribute('aria-label', '插入 ' + unicode);
+      quickButton.addEventListener('click', () => select(unicode));
+      quick.append(quickButton);
+    }
+
+    async function loadPicker() {
+      if (loading || ready) return;
+      loading = true;
+      status.textContent = '正在載入完整表情，可先使用常用表情。';
+      let picker;
+      try {
+        if (!emojiModulePromise) {
+          emojiModulePromise = import('https://cdn.jsdelivr.net/npm/emoji-picker-element@1.30.0/index.js')
+            .catch(error => { emojiModulePromise = null; throw error; });
+        }
+        const { Picker } = await emojiModulePromise;
+        if (!root.isConnected) return;
+        picker = new Picker({
+          locale: 'zh-Hant',
+          dataSource: 'https://cdn.jsdelivr.net/npm/emoji-picker-element-data@1.9.0/zh-hant/cldr/data.json',
+          i18n: emojiChinese
+        });
+        picker.classList.add('dark');
+        picker.addEventListener('emoji-click', event => select(event.detail.unicode));
+        pickerHost.replaceChildren(picker);
+        await picker.database.ready();
+        if (!root.isConnected) return;
+        ready = true;
+        quick.hidden = true;
+        status.textContent = '搜尋或選擇表情，點一下即可插入文字。';
+      } catch {
+        picker?.remove();
+        quick.hidden = false;
+        status.textContent = '完整表情暫時無法載入，仍可使用下方常用表情；重新開啟可重試。';
+      } finally { loading = false; }
+    }
+
+    button.addEventListener('click', () => {
+      if (target.disabled || target.readOnly) return;
+      if (!panel.hidden) { control.close(); return; }
+      if (activeEmojiControl) activeEmojiControl.close();
+      range = { start: target.selectionStart ?? target.value.length, end: target.selectionEnd ?? target.value.length };
+      panel.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      activeEmojiControl = control;
+      loadPicker();
+      panel.scrollIntoView({ block: 'nearest' });
+    });
+    panel.addEventListener('keydown', event => {
+      if (event.key === 'Enter') event.preventDefault(); // Never submit the outer comment form from emoji search.
+    });
+    return root;
+  }
+
   function openWriterForMember(post = null) {
     if (writerSaving || !requireMember()) return;
     resetWriterImages();
@@ -1466,6 +1622,9 @@ function refreshMembership(userId) {
     if (!writeDialog.open) writeDialog.showModal();
     loadWriterImages(post?.image_paths || []);
   }
+
+  writeForm.elements.title.closest('label').after(createEmojiToolbar(writeForm.elements.title));
+  writeForm.elements.body.closest('label').after(createEmojiToolbar(writeForm.elements.body));
 
   document.getElementById('writeBtn').addEventListener('click', async () => {
     if (currentUser) {
@@ -1756,6 +1915,7 @@ async function loadMemberPosts() {
     const post = editingPost;
     const userId = currentUser.id;
     writerSaving = true;
+    closeEmojiFor(writeForm);
     writerImageControls();
     writeForm.querySelectorAll('input,textarea,select').forEach(input => { input.disabled = true; });
     writeMessage.textContent = '儲存中…';
@@ -2233,13 +2393,15 @@ function appendForumForm(label, buttonText, length, handler) {
       controls.append(submit);
       const localMessage = element('p', '', 'discussion-message');
       localMessage.setAttribute('role', 'status');
-      form.append(label, controls, localMessage);
+      form.append(label, createEmojiToolbar(input), controls, localMessage);
       let busy = false;
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const body = input.value.trim();
         if (!body || busy || !isCurrent() || !requireMember()) return;
         busy = true;
+        closeEmojiFor(form);
+        input.readOnly = true;
         submit.disabled = true;
         localMessage.textContent = '送出中…';
         let accepted = false;
@@ -2267,7 +2429,7 @@ function appendForumForm(label, buttonText, length, handler) {
           heading.textContent = '留言討論 ' + current.comments;
         } catch {
           if (isCurrent()) localMessage.textContent = accepted ? '留言已送出，請重新開啟文章查看。' : '送出失敗，內容已保留，請稍後再試。';
-        } finally { busy = false; submit.disabled = false; }
+        } finally { busy = false; input.readOnly = false; submit.disabled = false; }
       });
       return { form, input };
     }
