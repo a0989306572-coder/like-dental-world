@@ -576,6 +576,40 @@
       .dm-compose { padding: 10px; gap: 7px; }
       .dm-conversation { gap: 10px; }
     }
+
+    .draw-reveal { padding: clamp(16px, 4vw, 28px); text-align: center; border-radius: 22px; background: radial-gradient(ellipse at 50% 35%, #23467766, transparent 70%), var(--surface-inset); border: 1px solid var(--line); overflow: hidden; }
+    .draw-reveal-stage { perspective: 1100px; margin: 8px auto 22px; width: min(100%, 320px); }
+    .draw-reveal-rotor { display: grid; transform-style: preserve-3d; position: relative; }
+    .draw-reveal-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; border: 1px solid #75a7f480; padding: 28px 20px; min-height: 300px; background: var(--surface); overflow-wrap: anywhere; }
+    .draw-reveal-back { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: repeating-linear-gradient(45deg, transparent, transparent 16px, #75a7f408 16px, #75a7f408 17px), linear-gradient(145deg, #233f69, #111c30); box-shadow: inset 0 0 0 8px #75a7f40a, 0 12px 32px #0004; }
+    .draw-reveal-emblem { display: grid; place-items: center; width: 90px; height: 90px; border: 1px solid #a8cbff99; border-radius: 28px; font-size: 44px; color: var(--blue); transform: rotate(-8deg); box-shadow: 0 0 36px #75a7f433; }
+    .draw-reveal-back strong { letter-spacing: .15em; font-size: 20px; }
+    .draw-reveal-back small { color: var(--accent-text); letter-spacing: .12em; }
+    .draw-reveal-front { transform: rotateY(180deg); box-shadow: 0 0 30px #75a7f433; }
+    .draw-reveal-front .draw-person { margin: 0; }
+    .draw-reveal-front .draw-person > img { width: 100px; height: 100px; }
+    .draw-reveal-front .draw-bio { white-space: pre-wrap; text-align: left; max-height: 230px; overflow-y: auto; }
+    .draw-reveal.is-spinning .draw-reveal-rotor { animation: draw-card-turn 2.8s cubic-bezier(.18,.64,.18,1) both; }
+    .draw-reveal.is-spinning .draw-reveal-stage { animation: draw-card-aura 2.8s ease-in-out both; }
+    .draw-reveal.is-revealed .draw-reveal-rotor { transform: rotateY(180deg); }
+    .draw-reveal-caption { color: var(--muted); min-height: 1.5em; margin: 12px 0 0; }
+    .draw-reveal-result { margin-top: 18px; }
+    .draw-reveal-result[hidden], .draw-reveal button[hidden] { display: none; }
+    @keyframes draw-card-turn {
+      0% { transform: translateY(0) rotateY(0deg) rotateZ(0deg); }
+      18% { transform: translateY(-12px) rotateY(180deg) rotateZ(-4deg); }
+      58% { transform: translateY(-20px) rotateY(990deg) rotateZ(4deg); }
+      85% { transform: translateY(-4px) rotateY(1240deg) rotateZ(-1deg); }
+      100% { transform: translateY(0) rotateY(1260deg) rotateZ(0deg); }
+    }
+    @keyframes draw-card-aura {
+      0%, 100% { filter: drop-shadow(0 0 0 #75a7f400); }
+      55% { filter: drop-shadow(0 0 22px #75a7f488); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .draw-reveal.is-spinning .draw-reveal-rotor, .draw-reveal.is-spinning .draw-reveal-stage { animation: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -2391,24 +2425,101 @@ function editProfile(userId, name, profileData) {
     return section;
   }
 
+
+  const revealedDrawCards = new Set();
+
+  function appendDrawReveal(section, pair, details, controls) {
+    const userId = currentUser?.id;
+    const key = 'goddenworld:card-reveal:' + userId + ':' + pair.id;
+    const remember = () => {
+      revealedDrawCards.add(key);
+      try { sessionStorage.setItem(key, '1'); } catch { /* Reveals still work when storage is unavailable. */ }
+    };
+    let alreadyRevealed = revealedDrawCards.has(key);
+    try { alreadyRevealed ||= sessionStorage.getItem(key) === '1'; } catch { /* Use in-memory state. */ }
+    const shell = element('div', '', 'draw-reveal');
+    const stage = element('div', '', 'draw-reveal-stage');
+    const rotor = element('div', '', 'draw-reveal-rotor');
+    const back = element('div', '', 'draw-reveal-face draw-reveal-back');
+    back.setAttribute('aria-hidden', 'true');
+    const emblem = element('span', '✧', 'draw-reveal-emblem');
+    back.append(emblem, element('strong', '牙科圈的相遇'), element('small', 'GODDENWORLD'));
+    const front = element('div', '', 'draw-reveal-face draw-reveal-front');
+    front.append(renderPerson(pair.person));
+    front.inert = true;
+    front.setAttribute('aria-hidden', 'true');
+    rotor.append(back, front);
+    stage.append(rotor);
+    const caption = element('p', '今天的相遇，等你親手揭曉。', 'draw-reveal-caption');
+    caption.setAttribute('role', 'status');
+    const result = element('div', '', 'draw-reveal-result');
+    result.hidden = true;
+    result.append(details, controls);
+    let started = false;
+    let finished = false;
+    let fallback;
+    const finish = (moveFocus = false) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(fallback);
+      shell.classList.remove('is-spinning');
+      shell.classList.add('is-revealed');
+      shell.setAttribute('aria-busy', 'false');
+      front.inert = false;
+      front.removeAttribute('aria-hidden');
+      result.hidden = false;
+      reveal.hidden = true;
+      caption.textContent = '今日卡片已揭曉，打個招呼吧。';
+      if (shell.isConnected && activeNav === 'cardsNav' && currentUser?.id === userId) {
+        remember();
+        if (moveFocus) {
+          front.tabIndex = -1;
+          front.focus({ preventScroll: true });
+        }
+      }
+    };
+    const reveal = element('button', '揭曉今日卡片', 'btn btn-primary');
+    reveal.type = 'button';
+    reveal.addEventListener('click', () => {
+      if (started || finished) return;
+      started = true;
+      reveal.disabled = true;
+      shell.setAttribute('aria-busy', 'true');
+      caption.textContent = '正在揭曉，準備認識新朋友…';
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        finish(true);
+        return;
+      }
+      rotor.addEventListener('animationend', event => {
+        if (event.target === rotor && event.animationName === 'draw-card-turn') finish(true);
+      });
+      shell.classList.add('is-spinning');
+      fallback = setTimeout(() => finish(true), 3200);
+    });
+    reveal.className = 'btn btn-primary';
+    shell.append(stage, reveal, caption, result);
+    section.append(shell);
+    if (alreadyRevealed) finish();
+  }
+
   function renderDrawCard(pair, participating) {
     const section = card(pair.matched_at ? '卡友' : pair.current ? '今天的卡片' : '待回應的卡片');
     if (!pair.person || !pair.available) {
       section.append(element('p', '這張卡片目前無法互動。對方可能已略過或暫停參加。', 'small-note'));
       return section;
     }
-    section.append(renderPerson(pair.person));
+    const details = element('div');
     const controls = element('div', '', 'dialog-actions');
     if (pair.matched_at) {
-      section.append(element('p', '你們都選擇了想認識，已成為卡友，可以傳送私訊。', 'small-note'));
+      details.append(element('p', '你們都選擇了想認識，已成為卡友，可以傳送私訊。', 'small-note'));
       controls.append(action('傳送私訊', () => openMessagesPage(pair.id)));
       controls.append(action('解除卡友', () => {
         if (confirm('確定解除這段卡友關係？')) return performCardAction('end_friend', pair.id);
       }));
     } else {
-      section.append(element('p', '卡片期限｜' + cardDate(pair.expires_at), 'small-note'));
+      details.append(element('p', '卡片期限｜' + cardDate(pair.expires_at), 'small-note'));
       if (pair.choice === 'yes') {
-        section.append(element('p', '已送出想認識，等待對方回應。', 'small-note'));
+        details.append(element('p', '已送出想認識，等待對方回應。', 'small-note'));
       } else if (participating) {
         const yes = action('想認識', () => performCardAction('respond_yes', pair.id));
         yes.className = 'btn btn-primary';
@@ -2420,7 +2531,11 @@ function editProfile(userId, name, profileData) {
     controls.append(action('封鎖', () => {
       if (confirm('封鎖後會解除卡友及邀請，雙方不再互相配對。')) return performCardAction('block', pair.id);
     }));
-    section.append(controls);
+    if (pair.current && !pair.matched_at && !pair.choice && participating) {
+      appendDrawReveal(section, pair, details, controls);
+    } else {
+      section.append(renderPerson(pair.person), details, controls);
+    }
     return section;
   }
 
