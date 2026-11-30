@@ -3799,6 +3799,8 @@ function appendForumForm(label, buttonText, length, handler) {
       await loadNext();
     }
 
+    const followExpanded = new Map();
+
     async function followingList(fresh) {
       panel.replaceChildren(element('p', '正在載入追蹤名單…', 'small-note'));
       await loadSocialFollows();
@@ -3812,9 +3814,21 @@ function appendForumForm(label, buttonText, length, handler) {
         if (!fresh()) return;
         profiles.push(...data);
       }
-      const boardsBox = card('追蹤的看板（' + followedBoards.size + '）');
-      const usersBox = card('追蹤的會員（' + profiles.length + '）');
-      const refresh = () => fresh() ? selectTab('following') : undefined;
+      function followSection(title, key) {
+        const box = element('details', '', 'nav-card nav-details profile-follow-section');
+        box.open = followExpanded.get(key) || false;
+        box.append(element('summary', title));
+        box.addEventListener('toggle', () => followExpanded.set(key, box.open));
+        return box;
+      }
+      const boardsBox = followSection('追蹤的看板（' + followedBoards.size + '）', 'boards');
+      const usersBox = followSection('追蹤的會員（' + profiles.length + '）', 'users');
+      const refresh = () => {
+        if (!fresh()) return;
+        followExpanded.set('boards', boardsBox.open);
+        followExpanded.set('users', usersBox.open);
+        return selectTab('following');
+      };
       if (!followedBoards.size) boardsBox.append(element('p', '還沒有追蹤看板，到看板頁選擇喜歡的話題吧。', 'small-note'));
       for (const key of followedBoards) {
         const row = element('div', '', 'profile-follow-row');
