@@ -745,6 +745,47 @@
       .emoji-quick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     }
 
+
+    .social-notifications { padding: 0; overflow: hidden; }
+    .social-notice-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 20px 14px; }
+    .social-notice-header h2 { margin: 0; font-size: 20px; }
+    .social-notice-subtitle { color: var(--muted); font-size: 14px; margin: 5px 0 0; }
+    .social-notice-mark { border: 0; padding: 8px 0; background: none; color: var(--blue); font-size: 14px; font-weight: 650; flex-shrink: 0; }
+    .social-notice-filters { display: flex; gap: 8px; padding: 0 20px 16px; border-bottom: 1px solid var(--line); }
+    .social-notice-filter { padding: 8px 16px; border: 1px solid transparent; border-radius: 24px; background: var(--surface-inset); color: var(--muted); font-size: 14px; }
+    .social-notice-filter.is-active { color: var(--accent-text); background: var(--accent-soft); border-color: var(--blue); }
+    .social-notice-group { color: var(--muted); font-size: 14px; font-weight: 700; margin: 0; padding: 16px 20px 8px; }
+    .social-notice-row { display: flex; align-items: flex-start; gap: 14px; width: calc(100% - 16px); margin: 4px 8px; padding: 16px 12px; border: 1px solid transparent; border-radius: 12px; background: transparent; text-align: left; color: var(--ink); cursor: pointer; }
+    .social-notice-row.is-unread { background: var(--accent-soft); }
+    .social-notice-row:hover { background: var(--surface-hover); border-color: var(--line); }
+    .social-notice-avatar { display: inline-flex; position: relative; flex: 0 0 48px; width: 48px; height: 48px; }
+    .social-notice-type { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--surface); border-radius: 50%; background: var(--blue); color: #101b2d; font-size: 14px; font-weight: 800; line-height: 1; }
+    .social-notice-type.is-like { background: #e7789b; color: #fff; }
+    .social-notice-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 5px; }
+    .social-notice-sentence { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+    .social-notice-sentence strong { color: var(--ink); font-weight: 750; }
+    .social-notice-subject { font-size: 14px; line-height: 1.5; color: var(--accent-text); overflow-wrap: anywhere; }
+    .social-notice-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+    .social-notice-time { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .is-unread .social-notice-time { color: var(--blue); }
+    .social-notice-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); margin-top: 9px; }
+    .social-notice-dot[hidden] { display: none; }
+    .social-notice-more { display: block; margin: 16px auto 20px; }
+    .social-notice-more[hidden] { display: none; }
+    .social-notice-empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 40px 20px; color: var(--muted); font-size: 15px; }
+    .social-notice-empty-icon { font-size: 36px; color: var(--blue); }
+    .social-notice-empty p { font-size: 14px; margin: 0; line-height: 1.6; }
+    .social-notice-row:focus-visible, .social-notice-filter:focus-visible, .social-notice-mark:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .discussion-notice-highlight { animation: notice-comment-focus 3s ease-out; }
+    @keyframes notice-comment-focus { from { background: var(--accent-soft); } to { background: transparent; } }
+    @media (prefers-reduced-motion: reduce) { .discussion-notice-highlight { animation: none; outline: 1px solid var(--blue); } }
+    @media (max-width: 450px) {
+      .social-notice-header { padding: 18px 14px 12px; align-items: flex-start; flex-wrap: wrap; }
+      .social-notice-filters { padding-left: 14px; padding-right: 14px; }
+      .social-notice-row { gap: 12px; padding: 14px 10px; }
+      .social-notice-avatar, .social-notice-avatar > .dm-avatar { width: 42px; height: 42px; flex-basis: 42px; }
+    }
+
   </style>
 </head>
 <body>
@@ -2238,7 +2279,7 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
 
-  async function openPost(post, jumpToComments = false) {
+  async function openPost(post, jumpToComments = false, focusCommentId = null) {
     showForum('文章');
     forumDialog.classList.add('article-reader');
     const version = forumViewVersion;
@@ -2346,12 +2387,12 @@ function appendForumForm(label, buttonText, length, handler) {
       const discussion = element('section', '', 'discussion-section');
       discussion.setAttribute('aria-label', '留言討論區');
       forumContent.replaceChildren(article, discussion);
-      await loadDiscussion(post, discussion, isCurrent);
-      if (jumpToComments && isCurrent()) discussion.scrollIntoView({ block: 'start' });
+      await loadDiscussion(post, discussion, isCurrent, focusCommentId);
+      if (jumpToComments && !focusCommentId && isCurrent()) discussion.scrollIntoView({ block: 'start' });
     } catch {
       if (isCurrent()) {
         loading.textContent = '文章暫時無法載入，請再試一次。';
-        if (loading.isConnected) loading.append(action('重新載入', () => openPost(post, jumpToComments)));
+        if (loading.isConnected) loading.append(action('重新載入', () => openPost(post, jumpToComments, focusCommentId)));
         else forumMessage.textContent = '留言暫時無法載入，請關閉文章後重新開啟。';
       }
     }
@@ -2359,7 +2400,7 @@ function appendForumForm(label, buttonText, length, handler) {
 
   async function showComments(post) { return openPost(post, true); }
 
-  async function loadDiscussion(post, container, isCurrent) {
+  async function loadDiscussion(post, container, isCurrent, focusCommentId = null) {
     const heading = element('h2', '留言討論');
     const message = element('p', '正在載入留言…', 'discussion-message');
     message.setAttribute('role', 'status');
@@ -2573,6 +2614,27 @@ function appendForumForm(label, buttonText, length, handler) {
     if (accessLevel >= 1) container.append(commentComposer().form);
     else container.append(element('p', '登入並完成 Email 驗證後，即可按讚、留言與回覆。', 'discussion-message'));
     await loadMore();
+    if (focusCommentId) {
+      while (isCurrent() && !exhausted && !records.some(item => item.id === focusCommentId)) {
+        const count = records.length;
+        await loadMore();
+        if (records.length <= count) break;
+      }
+      if (!isCurrent()) return;
+      const target = document.getElementById('comment-' + focusCommentId);
+      if (target && container.contains(target)) {
+        for (let parent = target.parentElement; parent && parent !== container; parent = parent.parentElement) {
+          if (parent.tagName === 'DETAILS') parent.open = true;
+        }
+        target.classList.add('discussion-notice-highlight');
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'center' });
+      } else {
+        message.textContent = '這則留言已移除或暫時無法載入，仍可瀏覽其他討論。';
+        container.scrollIntoView({ block: 'start' });
+      }
+    }
   }
 
   function openBoardsPage() {
@@ -3733,103 +3795,225 @@ function editProfile(userId, name, profileData) {
   document.getElementById('messagesNav').addEventListener('click', () => openMessagesPage());
 
   
-async function openNotificationsPage() {
-  const page = openNavPage('noticeBtn', '通知');
-  const inbox = card('我的通知');
-  page.append(inbox);
 
-  if (accessLevel < 1) {
-    if (!currentUser) memberPrompt(inbox, '登入後查看回覆與追蹤文章的通知。');
-    else inbox.append(element('p', '完成 Email 驗證後即可接收通知。', 'small-note'));
-    return;
+  let notificationsPageVersion = 0;
+
+  function socialNoticeTime(value, now = Date.now()) {
+    const elapsed = Math.max(0, now - new Date(value).getTime());
+    if (!Number.isFinite(elapsed)) return '';
+    if (elapsed < 60000) return '剛剛';
+    if (elapsed < 3600000) return Math.floor(elapsed / 60000) + ' 分鐘前';
+    return articleTime(value, now);
   }
 
-  refreshNoticeBadge();
-
-  const { data, error } = await supabaseClient
-    .from('forum_notifications')
-    .select('id,post_id,comment_id,actor_user_id,notification_type,created_at,is_read,posts(title)')
-    .order('created_at', { ascending: false })
-    .limit(50);
-
-  if (error) {
-    inbox.append(element('p', '通知暫時無法載入。', 'small-note'));
-    return;
+  function socialNoticeGroup(value, now = Date.now()) {
+    const day = time => new Date(time).toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+    if (day(value) === day(now)) return '今天';
+    if (day(value) === day(now - 86400000)) return '昨天';
+    return '更早';
   }
 
-  if (!data.length) {
-    inbox.append(element('p', '目前沒有通知。'));
-    return;
+  function socialNoticeMessage(notice, userId, comments, parents) {
+    if (notice.notification_type === 'post_liked') return '對你的文章按讚';
+    if (notice.notification_type === 'comment_liked') return '對你的留言按讚';
+    if (notice.notification_type !== 'new_comment') return '與你的文章有新的互動';
+    const comment = comments.get(notice.comment_id);
+    const parent = comment?.parent_id ? parents.get(comment.parent_id) : null;
+    if (parent?.user_id === userId) return '回覆了你的留言';
+    return notice.posts?.user_id === userId ? '在你的文章留言' : '在你追蹤的文章留言';
   }
 
-  const actorIds = [...new Set(
-    data.map(notice => notice.actor_user_id).filter(Boolean)
-  )];
+  async function openNotificationsPage() {
+    const version = ++notificationsPageVersion;
+    const page = openNavPage('noticeBtn', '通知');
+    const inbox = card();
+    inbox.classList.add('social-notifications');
+    page.append(inbox);
+    if (accessLevel < 1) {
+      if (!currentUser) memberPrompt(inbox, '登入後查看回覆與文章互動通知。');
+      else inbox.append(element('p', '完成 Email 驗證後即可接收通知。', 'small-note'));
+      return;
+    }
+    const userId = currentUser.id;
+    const isCurrent = () => version === notificationsPageVersion && activeNav === 'noticeBtn' && currentUser?.id === userId;
+    const status = page.querySelector('[role="status"]');
+    const header = element('div', '', 'social-notice-header');
+    const heading = element('div');
+    heading.append(element('h2', '互動通知'), element('p', '看看誰回應了你', 'social-notice-subtitle'));
+    const markAll = action('全部標為已讀', async () => {
+      if (!isCurrent()) return;
+      const { error } = await supabaseClient.from('forum_notifications')
+        .update({ is_read: true }).eq('user_id', userId).eq('is_read', false);
+      if (error) throw error;
+      if (!isCurrent()) return;
+      notices.forEach(notice => { notice.is_read = true; });
+      refreshNoticeBadge();
+      await reload();
+      status.textContent = '通知已全部標為已讀。';
+    });
+    markAll.className = 'social-notice-mark';
+    header.append(heading, markAll);
+    const filters = element('div', '', 'social-notice-filters');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', '通知篩選');
+    let filter = 'all';
+    const all = action('全部', () => changeFilter('all'));
+    const unread = action('未讀', () => changeFilter('unread'));
+    filters.append(all, unread);
+    const list = element('div', '', 'social-notice-list');
+    const more = action('載入更多通知', () => loadMore());
+    more.className = 'btn btn-light social-notice-more';
+    more.hidden = true;
+    inbox.append(header, filters, list, more);
+    let notices = [];
+    const actors = new Map();
+    const comments = new Map();
+    const parents = new Map();
+    let offset = 0;
+    let exhausted = false;
+    let loading = false;
+    let request = 0;
+    refreshNoticeBadge();
 
-  let actorMap = new Map();
-
-  if (actorIds.length) {
-    const { data: actors, error: actorError } = await supabaseClient
-      .from('profiles')
-      .select('id,display_name,avatar_url')
-      .in('id', actorIds);
-
-    if (actorError) throw actorError;
-
-    actorMap = new Map(actors.map(actor => [actor.id, actor]));
-  }
-
-  for (const notice of data) {
-    const actor = actorMap.get(notice.actor_user_id);
-    const actorName = actor?.display_name || '匿名會員';
-
-    let message = '在你的文章留言';
-
-    if (notice.notification_type === 'post_liked') {
-      message = '對你的文章按讚';
-    } else if (notice.notification_type === 'comment_liked') {
-      message = '對你的留言按讚';
+    async function changeFilter(next) {
+      if (filter === next || !isCurrent()) return;
+      filter = next;
+      await reload();
     }
 
-    const button = action(
-      (notice.is_read ? '' : '未讀｜') +
-      (notice.posts?.title ?? '文章') +
-      '｜' +
-      actorName +
-      ' ' +
-      message,
-      async () => {
-        const { error } = await supabaseClient
-          .from('forum_notifications')
-          .update({ is_read: true })
-          .eq('id', notice.id);
+    function render() {
+      all.className = 'social-notice-filter' + (filter === 'all' ? ' is-active' : '');
+      unread.className = 'social-notice-filter' + (filter === 'unread' ? ' is-active' : '');
+      all.setAttribute('aria-pressed', String(filter === 'all'));
+      unread.setAttribute('aria-pressed', String(filter === 'unread'));
+      list.replaceChildren();
+      const visible = filter === 'unread' ? notices.filter(notice => !notice.is_read) : notices;
+      if (!visible.length) {
+        const empty = element('div', '', 'social-notice-empty');
+        empty.append(element('span', '♡', 'social-notice-empty-icon'),
+          element('strong', loading ? '正在載入通知…' : filter === 'unread' ? '目前沒有未讀通知' : '還沒有新通知'),
+          element('p', loading ? '請稍候' : '有人回應你的文章或留言時，會出現在這裡。'));
+        list.append(empty);
+      }
+      let previousGroup = '';
+      for (const notice of visible) {
+        const group = socialNoticeGroup(notice.created_at);
+        if (group !== previousGroup) {
+          list.append(element('h3', group, 'social-notice-group'));
+          previousGroup = group;
+        }
+        const actor = actors.get(notice.actor_user_id);
+        const name = actor?.display_name || '匿名會員';
+        const message = socialNoticeMessage(notice, userId, comments, parents);
+        const row = action('', async () => {
+          if (!isCurrent()) return;
+          if (!notice.is_read) {
+            const { error } = await supabaseClient.from('forum_notifications').update({ is_read: true })
+              .eq('id', notice.id).eq('user_id', userId);
+            if (!isCurrent()) return;
+            if (!error) {
+              notice.is_read = true;
+              row.classList.remove('is-unread');
+              dot.hidden = true;
+              row.setAttribute('aria-label', name + ' ' + message + '，' + title + '，' + socialNoticeTime(notice.created_at));
+              refreshNoticeBadge();
+            } else status.textContent = '文章可正常開啟，通知暫時無法標為已讀，請稍後重試。';
+          }
+          if (!isCurrent()) return;
+          if (!notice.posts) {
+            if (filter === 'unread') await reload();
+            if (isCurrent()) status.textContent = '這篇文章已被刪除或下架，目前無法查看。';
+            return;
+          }
+          await openPost({ id: notice.post_id }, notice.notification_type !== 'post_liked', notice.comment_id);
+          if (isCurrent() && filter === 'unread') await reload();
+        });
+        row.className = 'social-notice-row' + (notice.is_read ? '' : ' is-unread');
+        const avatar = element('span', '', 'social-notice-avatar');
+        const badge = element('span', notice.notification_type === 'new_comment' ? '↩' : '♥', 'social-notice-type');
+        if (notice.notification_type !== 'new_comment') badge.classList.add('is-like');
+        badge.setAttribute('aria-hidden', 'true');
+        avatar.append(dmAvatar(name, actor?.avatar_url), badge);
+        const copy = element('span', '', 'social-notice-copy');
+        const sentence = element('span', '', 'social-notice-sentence');
+        sentence.append(element('strong', name), element('span', ' ' + message));
+        const title = notice.posts?.title || '文章已刪除或下架';
+        copy.append(sentence, element('span', title, 'social-notice-subject'));
+        const comment = comments.get(notice.comment_id);
+        if (comment?.body) copy.append(element('span', comment.body.replace(/\s+/g, ' ').trim(), 'social-notice-excerpt'));
+        const time = element('time', socialNoticeTime(notice.created_at), 'social-notice-time');
+        time.dateTime = notice.created_at;
+        time.title = new Date(notice.created_at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
+        copy.append(time);
+        const dot = element('span', '', 'social-notice-dot');
+        dot.hidden = notice.is_read;
+        dot.setAttribute('aria-hidden', 'true');
+        row.setAttribute('aria-label', (notice.is_read ? '' : '未讀，') + name + ' ' + message + '，' + title + '，' + socialNoticeTime(notice.created_at));
+        row.append(avatar, copy, dot);
+        list.append(row);
+      }
+      more.hidden = exhausted;
+    }
 
+    async function reload() {
+      request++;
+      notices = [];
+      offset = 0;
+      exhausted = false;
+      loading = false;
+      status.textContent = '';
+      await loadMore();
+    }
+
+    async function loadMore() {
+      if (loading || exhausted || !isCurrent()) return;
+      const ticket = request;
+      const fresh = () => isCurrent() && ticket === request;
+      loading = true;
+      more.disabled = true;
+      render();
+      try {
+        let query = supabaseClient.from('forum_notifications')
+          .select('id,post_id,comment_id,actor_user_id,notification_type,created_at,is_read,posts(title,user_id)')
+          .eq('user_id', userId).order('created_at', { ascending: false }).order('id', { ascending: false });
+        if (filter === 'unread') query = query.eq('is_read', false);
+        const { data, error } = await query.range(offset, offset + 29);
         if (error) throw error;
-
-        button.textContent = button.textContent.replace(/^未讀｜/, '');
-        refreshNoticeBadge();
-
-        const { data: post, error: postError } = await supabaseClient
-          .from('posts')
-          .select('id,title,body,board,created_at,user_id')
-          .eq('id', notice.post_id)
-          .maybeSingle();
-
-        if (postError) throw postError;
-
-        if (post) {
-          await showComments(post);
-        } else {
-          row.append(element('span', '這篇文章目前無法查看。', 'small-note'));
+        if (!fresh()) return;
+        const actorIds = [...new Set(data.map(item => item.actor_user_id).filter(id => id && !actors.has(id)))];
+        const commentIds = [...new Set(data.map(item => item.comment_id).filter(id => id && !comments.has(id)))];
+        const [actorResult, commentResult] = await Promise.all([
+          actorIds.length ? supabaseClient.from('profiles').select('id,display_name,avatar_url').in('id', actorIds) : { data: [] },
+          commentIds.length ? supabaseClient.from('comments').select('id,body,parent_id').in('id', commentIds) : { data: [] }
+        ]);
+        if (!fresh()) return;
+        if (actorResult.error || commentResult.error) throw actorResult.error || commentResult.error;
+        for (const actor of actorResult.data || []) actors.set(actor.id, actor);
+        for (const comment of commentResult.data || []) comments.set(comment.id, comment);
+        const parentIds = [...new Set(data.map(item => comments.get(item.comment_id)?.parent_id).filter(id => id && !parents.has(id)))];
+        if (parentIds.length) {
+          const { data: rows, error: parentError } = await supabaseClient.from('comments').select('id,user_id').in('id', parentIds);
+          if (parentError) throw parentError;
+          if (!fresh()) return;
+          for (const parent of rows || []) parents.set(parent.id, parent);
+        }
+        const known = new Set(notices.map(item => item.id));
+        notices.push(...data.filter(item => !known.has(item.id)));
+        offset += data.length;
+        exhausted = data.length < 30;
+        status.textContent = '';
+      } catch {
+        if (fresh()) status.textContent = '通知暫時無法載入，請按「載入更多通知」重試。';
+      } finally {
+        if (fresh()) {
+          loading = false;
+          more.disabled = false;
+          render();
         }
       }
-    );
-
-    const row = element('p', '');
-    row.append(button);
-    inbox.append(row);
+    }
+    await reload();
   }
-}
 
   document.getElementById('noticeBtn').addEventListener('click', openNotificationsPage);
 
