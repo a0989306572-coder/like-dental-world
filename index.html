@@ -850,6 +850,19 @@
     .feed-comment-preview-error { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 14px; }
     .feed-comment-preview-row:focus-visible, .feed-comment-all:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 5px; }
 
+
+    .hero-animated .hero-tag { flex: 0 0 185px; max-width: 185px; min-height: 84px; padding: 15px 18px; font-size: 16px; line-height: 1.7; border-radius: 24px; text-align: center; }
+    .comment-profile-link { display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
+    .comment-profile-name { font-size: 14px; line-height: 1.5; font-weight: 750; overflow-wrap: anywhere; }
+    .comment-profile-name:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+    .comment-profile-avatar { flex: 0 0 auto; border-radius: 50%; }
+    .comment-profile-avatar:hover { box-shadow: 0 0 0 2px var(--blue); }
+    .comment-profile-link:focus-visible, .feed-comment-body-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+    .feed-comment-preview-row > .comment-profile-avatar, .feed-comment-preview-row > .comment-profile-avatar > .dm-avatar { width: 26px; height: 26px; flex: 0 0 26px; }
+    .feed-comment-body-link { border: 0; background: transparent; padding: 0; text-align: left; width: 100%; cursor: pointer; }
+    .feed-comment-preview-row { cursor: pointer; }
+    .discussion-identity .comment-profile-name { font-size: 14px; }
+
   </style>
 </head>
 <body>
@@ -1873,6 +1886,20 @@ function refreshMembership(userId) {
 
   const feedPreviewTickets = new Map();
 
+
+  function commentProfileLink(userId, name, avatarUrl = null, showAvatar = false) {
+    const displayName = name || '匿名會員';
+    if (!userId) return showAvatar ? dmAvatar(displayName, avatarUrl, true) : element('span', displayName, 'discussion-name');
+    const button = action(showAvatar ? '' : displayName, () => {
+      if (forumDialog.open) forumDialog.close();
+      return openProfilePage(userId);
+    });
+    button.className = showAvatar ? 'comment-profile-link comment-profile-avatar' : 'comment-profile-link comment-profile-name';
+    button.setAttribute('aria-label', '查看 ' + displayName + ' 的個人主頁');
+    if (showAvatar) button.append(dmAvatar(displayName, avatarUrl, true));
+    return button;
+  }
+
   function renderFeedCommentPreviews(post, bundle) {
     const section = element('section', '', 'feed-comment-previews');
     section.setAttribute('aria-label', bundle.total > 5 ? '熱門留言預覽' : '留言預覽');
@@ -1883,20 +1910,26 @@ function refreshMembership(userId) {
     header.append(all);
     section.append(header);
     for (const comment of bundle.comments.slice(0, 5)) {
-      const row = action('', () => openPost(post, true, comment.id));
-      row.className = 'feed-comment-preview-row';
+      const row = element('div', '', 'feed-comment-preview-row');
+      row.addEventListener('click', event => {
+        event.stopPropagation();
+        if (!event.target.closest('button, a')) openPost(post, true, comment.id);
+      });
       const copy = element('span', '', 'feed-comment-preview-copy');
       const identity = element('span', '', 'feed-comment-preview-identity');
-      identity.append(element('strong', comment.name || '匿名會員'),
+      identity.append(commentProfileLink(comment.author_id, comment.name),
         element('time', articleTime(comment.created_at), 'feed-comment-preview-time'));
       const body = (comment.body || '').replace(/\s+/g, ' ').trim();
       let preview = body;
       if (comment.image_count) preview += (preview ? ' ' : '') + '〔圖片 ' + comment.image_count + ' 張〕';
       if (comment.is_reply) preview = '回覆留言・' + preview;
-      copy.append(identity, element('span', preview || '圖片留言', 'feed-comment-preview-body'));
+      const bodyLink = action(preview || '圖片留言', () => openPost(post, true, comment.id));
+      bodyLink.className = 'feed-comment-preview-body feed-comment-body-link';
+      bodyLink.setAttribute('aria-label', (comment.name || '匿名會員') + '：' + preview + '，開啟留言');
+      copy.append(identity, bodyLink);
       const likes = element('span', '♡ ' + Number(comment.likes || 0), 'feed-comment-preview-likes');
       row.setAttribute('aria-label', (comment.name || '匿名會員') + '：' + preview + '，' + Number(comment.likes || 0) + ' 個讚，開啟留言');
-      row.append(dmAvatar(comment.name, comment.avatar_url, true), copy, likes);
+      row.append(commentProfileLink(comment.author_id, comment.name, comment.avatar_url, true), copy, likes);
       section.append(row);
     }
     return section;
@@ -2772,10 +2805,10 @@ function appendForumForm(label, buttonText, length, handler) {
       node.id = 'comment-' + comment.id;
       const profile = profiles.get(comment.user_id);
       const identity = element('div', '', 'discussion-identity');
-      identity.append(element('span', profile?.display_name || '匿名會員', 'discussion-name'),
+      identity.append(commentProfileLink(comment.user_id, profile?.display_name),
         element('span', 'B' + (index + 1) + '・' + articleTime(comment.created_at), 'discussion-time'));
       const author = element('div', '', 'discussion-author');
-      author.append(dmAvatar(profile?.display_name, profile?.avatar_url, true), identity);
+      author.append(commentProfileLink(comment.user_id, profile?.display_name, profile?.avatar_url, true), identity);
       node.append(author);
       if (comment.parent_id) {
         const target = records.find(item => item.id === comment.parent_id);
