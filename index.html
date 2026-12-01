@@ -1350,6 +1350,12 @@
 .card-profile-prompt h2 { margin:0 0 12px; font-size:20px; }
 .card-profile-prompt p { line-height:1.7; }
 .card-profile-prompt .dialog-actions { justify-content:flex-end; margin-top:20px; }
+
+.header-site-menu{position:relative;flex:0 0 auto}.header-site-menu summary{cursor:pointer;list-style:none;padding:10px;font-size:20px;color:var(--muted)}.header-site-menu summary::-webkit-details-marker{display:none}
+.header-site-options{position:absolute;right:0;top:100%;z-index:90;width:205px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0008}
+.header-site-options button{display:block;width:100%;text-align:left;color:var(--text);border:0;background:transparent;padding:12px;cursor:pointer;border-radius:8px}.header-site-options button:hover{background:var(--surface-inset)}
+.legal-check{display:flex!important;align-items:flex-start;gap:10px;font-size:13px;line-height:1.7;margin:12px 0}.legal-check input{width:18px!important;height:18px;flex:0 0 18px;margin-top:3px}.legal-dialog{width:min(760px,calc(100vw - 28px));padding:22px}.legal-body{max-height:65vh;overflow:auto;line-height:1.85;padding:0 8px}.legal-body h3{font-size:17px;margin-top:24px}.legal-body p{font-size:14px;color:var(--muted)}
+.registration-consent{padding:12px;background:var(--surface-inset);border-radius:10px}.registration-consent[hidden]{display:none}.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.admin-tabs [aria-pressed=true]{background:var(--blue);color:#071525}.identity-document-links{display:flex;gap:14px;flex-wrap:wrap}.identity-notice{padding:18px;border:1px solid var(--line);border-radius:12px;line-height:1.7}.identity-badge{color:#8fc9bd;font-size:13px}
 </style>
 </head>
 <body>
@@ -1362,6 +1368,10 @@
       <input class="search" id="searchInput" placeholder="⌕ 搜尋看板、文章、牙科職涯……" aria-label="搜尋文章">
       <div class="nav-actions">
         <button class="btn btn-primary" id="loginBtn">登入／註冊</button>
+        <details class="header-site-menu" id="siteMenu"><summary aria-label="網站與會員選單">▾</summary><div class="header-site-options">
+          <button type="button" id="identityMenuBtn">工作身分認證</button><button type="button" id="adminMenuBtn" hidden>管理員後台</button>
+          <button type="button" id="privacyMenuBtn">隱私權政策</button><button type="button" id="termsMenuBtn">服務條款</button><button type="button" id="rightsMenuBtn">個資與帳號申請</button>
+        </div></details>
       </div>
     </nav>
   </header>
@@ -1473,6 +1483,12 @@
     <form class="dialog-form" id="authForm">
       <label>電子郵件 <input name="email" type="email" autocomplete="email" required></label>
       <label>密碼 <input name="password" type="password" autocomplete="current-password" required></label>
+      <div id="registrationConsent" hidden class="registration-consent">
+        <p class="small-note">註冊後可讀取完整文章與搜尋；工作證件為自願提供，通過人工審核才解鎖發文、留言及抽卡。</p>
+        <button type="button" class="btn btn-light" id="readTermsBtn">閱讀服務條款</button>
+        <button type="button" class="btn btn-light" id="readPrivacyBtn">閱讀隱私權政策</button>
+        <label class="legal-check"><input type="checkbox" id="registrationAgree" disabled><span>我已閱讀並同意服務條款，並已知悉隱私權政策。</span></label>
+      </div>
       <div class="dialog-actions">
         <button class="btn btn-primary" id="authSubmit">登入</button>
         <button class="btn btn-light" type="button" id="authSwitch">建立帳號</button>
@@ -1681,14 +1697,14 @@
     const options = element('div', '', 'profile-account-menu-options');
     const edit = action('編輯基本資料', () => {
       menu.open = false;
-      if (currentUser?.id === userId && accessLevel >= 1) editProfile(userId, name, profile);
+      if (currentUser?.id === userId) editProfile(userId, name, profile);
     });
-    edit.disabled = accessLevel < 1;
+    edit.disabled = !currentUser;
     if (edit.disabled) edit.title = '請先完成 Email 驗證。';
-    options.append(edit);
+    options.append(edit,action('工作身分認證',openIdentityPage));
     if (accessLevel >= 3) options.append(action('管理後台', () => {
       menu.open = false;
-      if (currentUser?.id === userId && accessLevel >= 3) showAuth('管理功能');
+      if (currentUser?.id === userId && accessLevel >= 3) openAdminDashboard(accessLevel>=4?'credentials':'posts');
     }));
     const logout = action('登出', async () => {
       menu.open = false;
@@ -1722,6 +1738,8 @@
     authSubmit.textContent = registering ? '註冊' : '登入';
     authSwitch.textContent = registering ? '返回登入' : '建立帳號';
     passwordField.autocomplete = registering ? 'new-password' : 'current-password';
+    document.getElementById('registrationConsent').hidden = !registering;
+    document.getElementById('registrationAgree').required = registering;
   }
 
   function showAuth(message = '') {
@@ -1757,6 +1775,7 @@
     const email = authForm.elements.email.value.trim();
     const password = passwordField.value;
     const isSignUp = registering;
+    if (isSignUp && !document.getElementById('registrationAgree').checked) { authMessage.textContent = '請先閱讀服務條款與隱私權政策，再勾選確認。'; return; }
     authSubmit.disabled = true;
     authSwitch.disabled = true;
     authMessage.textContent = '處理中…';
@@ -1765,7 +1784,7 @@
         ? await supabaseClient.auth.signUp({
             email,
             password,
-            options: { emailRedirectTo: new URL(location.pathname, location.origin).href }
+            options: { emailRedirectTo: new URL(location.pathname, location.origin).href, data: { terms_accepted: true, terms_version: legalVersion() } }
           })
         : await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) {
@@ -1802,7 +1821,18 @@
 
   signOutBtn.addEventListener('click', signOutAccount);
 
-  const labels = ['訪客／待驗證', '一般會員', '進階會員', '版主', '管理員'];
+
+  for(const [id,fn] of [['privacyMenuBtn',()=>openLegal('privacy')],['termsMenuBtn',()=>openLegal('terms')],['identityMenuBtn',openIdentityPage],['adminMenuBtn',()=>openAdminDashboard(accessLevel>=4?'credentials':'posts')],['rightsMenuBtn',openRightsPage]]){
+    document.getElementById(id).addEventListener('click',()=>{document.getElementById('siteMenu').open=false;fn();});
+  }
+  for(const [id,kind] of [['readTermsBtn','terms'],['readPrivacyBtn','privacy']]){
+    document.getElementById(id).addEventListener('click',()=>openLegal(kind,()=>{
+      document.getElementById(id).dataset.read='yes';document.getElementById(id).textContent=kind==='terms'?'已閱讀服務條款':'已閱讀隱私權政策';
+      document.getElementById('registrationAgree').disabled= !['readTermsBtn','readPrivacyBtn'].every(key=>document.getElementById(key).dataset.read==='yes');
+    }));
+  }
+
+  const labels = ['已註冊・未認證', '工作身分已認證', '已認證進階會員', '版主', '管理員'];
   const restrictedBoards = new Set(['徵人／徵工作', '團購', '二手／買賣']);
   let feedPosts = [];
   let boards = [];
@@ -2080,7 +2110,7 @@ let memberCommentActions = new Set();
   function requireMember() {
     if (accessLevel >= 1) return true;
     if (currentUser) {
-      feedMessage.textContent = '目前無法使用會員功能，請確認電子郵件已驗證後重新登入。';
+      openIdentityPage();
     } else {
       showAuth('請先登入以使用會員功能。');
     }
@@ -2105,14 +2135,215 @@ let memberCommentActions = new Set();
     return button;
   }
 
+
+  function legalVersion() { return '2026-12-01.1'; }
+  async function identityCall(action_name,payload={}) {
+    const {data,error}=await supabaseClient.rpc('forum_identity',{action_name,payload});
+    if(error) throw error; return data;
+  }
+  function consentField(text) {
+    const label=element('label','','legal-check'); const input=element('input'); input.type='checkbox';input.required=true;
+    label.append(input,element('span',text));return {label,input};
+  }
+  async function openLegal(kind,done=null) {
+    let cfg={};
+    try { cfg=await identityCall('config'); } catch {}
+    const dialog=element('dialog','','site-dialog legal-dialog');
+    const title=kind==='terms'?'服務條款':kind==='credential'?'工作身分證明蒐集告知暨同意':'隱私權政策';
+    const head=element('div','','dialog-head'); const close=action('關閉',()=>dialog.close());
+    head.append(element('h2',title),close);
+    const body=element('div','','legal-body');body.tabIndex=0;
+    const operator=cfg.operator_name || '辣個牙科世界 Goddenworld 營運團隊（實際營運者資料尚待補齊，證件上傳不開放）';
+    const contact=cfg.contact_email || '請登入後由右上角選單「個資與帳號申請」聯絡站方';
+    const region=cfg.storage_region || '尚待站方確認；確認前不開放證件蒐集';
+    const common=[
+      ['適用範圍與版本','本服務為牙科產業交流平台。版本 '+legalVersion()+'，生效日 2026 年 12 月 1 日。營運者：'+operator+'；個資聯絡方式：'+contact+'。'],
+      ['蒐集目的與資料','用於帳號管理、產業工作身分查核、社群互動、配對、申訴及防止冒用。一般註冊使用 Email、登入驗證資訊；個人資料包括暱稱、頭像、職業、所在地與簡介；抽卡使用性別與感情狀態。工作身分審核另使用真實姓名、工作單位、職務與您選擇提供的證照或在職證明圖片。不要求身分證、醫療紀錄、病患資料或完整身分證字號。'],
+      ['利用範圍與對象','公開暱稱、頭像與您發表的內容可供其他使用者瀏覽；全文須登入。真實姓名、工作證明與審核內容不公開，限本人與受授權管理員為審核及申訴處理所需查看。性別與感情狀態只供抽卡資格判定。服務託管及儲存使用 GitHub Pages 與 Supabase，資料儲存地區：'+region+'。不將證件用於廣告、出售、公開展示或訓練 AI。依法令或有權機關要求提供時，僅限必要範圍。'],
+      ['保存期間與刪除','帳號與同意紀錄保存於帳號使用及爭議處理必要期間。證件附件於審核完成或撤回時安排刪除；如刪除失敗，後台提供再次刪除功能。尚未送審的附件可由本人刪除。審核結果、審核時間及必要申請紀錄保留至帳號停止及必要爭議處理結束；撤回後停止以認證資格提供進階功能。備份與服務商留存依其實際備份週期清除，站方不得另作其他用途。'],
+      ['您的權利與不提供的影響','您可請求查詢、閱覽、複製、補充更正、停止蒐集處理利用及刪除，並可撤回證件審核同意。請透過 '+contact+' 或「個資與帳號申請」提出，站方依法定期限處理；為防冒用，得要求合理核驗。您可自由選擇不提供證件，仍可註冊、閱讀完整文章與搜尋；發文、留言、抽卡及其他互動功能限通過認證者使用。不提供 Email 則僅能瀏覽首頁及預覽留言。'],
+      ['保護措施與網站儲存','證件使用私人儲存區、帳號權限檢查及短效簽署連結。請遮蔽出生日期、住址、身分證字號、無關證照號碼及其他人的資料，只保留姓名、職務、機構與可供查核的資訊。瀏覽器會保存必要登入狀態、搜尋紀錄與本機草稿；可由瀏覽器清除，清除可能導致登出或草稿遺失。無系統能保證絕對安全，發生事故時站方將依法調查與通知。'],
+      ['更新與聯絡','目的或重要內容變動會公告；超出原同意範圍的蒐集或利用須另行告知並取得必要同意。條款更新不代表您放棄法定個資權利。']
+    ];
+    const terms=[
+      ['服務與會員分級','訪客可閱覽首頁摘要及預覽留言；Email 註冊並登入後可閱讀各看板全文與搜尋。提供工作證明並經人工核准的會員可發文、留言、抽卡與使用互動功能。管理員審核不代表政府核發資格、醫療能力或服務品質保證。站方可因資料不實、撤回或違規暫停或撤銷認證，並提供申訴管道。'],
+      ['帳號與身分','註冊應使用可接收驗證信的 Email，妥善保管密碼，不得冒用、借用或偽造證件。公開使用暱稱，認證資料不公開。請使用本人且有權提供的文件，工作與感情狀態改變應更新。未成年使用者應由法定代理人知悉並同意適用條款；提交工作身分證明亦應確認有權提供。'],
+      ['內容與社群規範','不得侵害隱私、著作權、名譽或其他權利，禁止詐騙、騷擾、歧視、暴力威脅、非法內容、惡意散布個資與揭露患者可識別資訊。使用者保有內容權利，僅授權平台於提供、呈現、備份及管理服務所必要範圍儲存與顯示。引用、照片及外部連結須有適當權利；平台得依法或依檢舉下架。'],
+      ['抽卡與私訊','抽卡限符合當時公開規則且通過工作身分認證者，自願開啟後參加；雙方互送邀請才成為卡友。不得謊報感情狀態，經查核成立可停用抽卡。可以封鎖、解除卡友或檢舉。認證及配對不保證他人品行，請自行判斷是否提供個人聯絡方式。'],
+      ['檢舉、處理與申訴','管理員可查核證件、文章、留言與感情狀態檢舉，於必要範圍限制功能、隱藏內容或停用帳號。處理紀錄留供稽核，使用者可透過個資聯絡方式或站內申請提出申訴與補件；管理員不得審核自己的證件申請。'],
+      ['責任範圍','文章與留言為使用者觀點，非個別醫療診斷、投資、法律或就業保證。外部網站依其政策運作。服務可能因維護、故障或不可抗力中斷，站方應合理維護並處理問題。本條款不免除依法不得排除的責任，也不限制使用者法定權利。'],
+      ['終止與準據法','使用者可停止使用、撤回認證並申請刪除帳號與資料；依法須留存或處理爭議者另行告知。本服務適用中華民國（台灣）法律，爭議依適用法令及有管轄權法院處理，不以條款排除依法不得預先限制的管轄或救濟權。'],
+      ['營運與版本','營運者：'+operator+'。聯絡：'+contact+'。版本 '+legalVersion()+'。重要變更會公告並在必要時重新取得同意。']
+    ];
+    const credential=[
+      ['請先閱讀','這是自願的工作身分審核，與一般註冊分開。蒐集者：'+operator+'；聯絡：'+contact+'。請只上傳本人醫師執照、專業證照、工作證或可證明牙科產業身分的在職證明。'],
+      ['最少必要資料','需要真實姓名、工作單位、職務與證明圖片，目的僅為人工查核工作身分及防止冒用。請遮蔽身分證字號、住址、生日與不必要編號，不要包含病患或他人的個資。'],
+      ['誰能看到與保存多久','文件不公開，限本人與受授權管理員於審核必要範圍查看。使用 Supabase 私人儲存，地區：'+region+'。完成審核或撤回時安排刪除附件；結果與必要申請、同意紀錄於帳號及爭議處理所需期間保存。'],
+      ['可拒絕與撤回','不提供文件仍可註冊、閱讀完整文章與搜尋，但無法發文、留言或抽卡。可由認證頁撤回並申請停止使用、刪除或更正，亦可經 '+contact+' 或站內個資申請行使法定權利。'],
+      ['同意範圍','勾選並送出只表示同意本次工作身分查核所必要的蒐集、處理及利用，不包括行銷、公開真實姓名或其他目的。若有疑問請先聯絡，不必上傳。']
+    ];
+    for(const [heading,text] of kind==='terms'?terms:kind==='credential'?credential:common) body.append(element('h3',heading),element('p',text));
+    const finish=action(done?'我已閱讀':'關閉',()=>{dialog.close();if(done)done();});
+    dialog.append(head,body,finish);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.body.append(dialog);dialog.showModal();
+  }
+  async function openIdentityPage() {
+    if(!currentUser){showAuth('請先使用 Email 註冊或登入，再申請工作身分認證。');return;}
+    if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
+    const userId=currentUser.id,page=openNavPage('identityNav','工作身分認證'),status=page.querySelector('[role="status"]');
+    const fresh=()=>currentUser?.id===userId&&activeNav==='identityNav';
+    try{
+      const data=await identityCall('status');if(!fresh())return;
+      const cfg=data.config;
+      const summary=card('你的會員狀態');
+      summary.append(element('p',accessLevel>=3?'管理人員':({approved:'已認證會員',pending:'工作身分審核中',rejected:'未通過，請補件後再送審',unverified:'已註冊・尚未認證'}[data.status]||'尚未認證')),
+        element('p','不提供證件也可以閱讀文章與搜尋。通過審核後才會解鎖發文、留言、抽卡及其他互動。','small-note'));
+      page.append(summary);
+      if(!data.account_consent){
+        const box=card('服務條款與隱私權告知');
+        box.append(action('閱讀服務條款',()=>openLegal('terms')),action('閱讀隱私權政策',()=>openLegal('privacy')));
+        const check=consentField('我已閱讀並同意服務條款，並已知悉隱私權告知。');
+        const save=action('確認同意',async()=>{if(!check.input.checked){status.textContent='請先閱讀並勾選確認。';return;}await identityCall('accept',{kind:'account',version:legalVersion()});await openIdentityPage();});
+        box.append(check.label,save);page.append(box);
+      }
+      const applications=data.applications||[],pending=applications.find(a=>a.status==='pending');
+      for(const app of applications.slice(0,5)){
+        const box=card(({pending:'待審核',approved:'已通過',rejected:'未通過',withdrawn:'已撤回'}[app.status])+'・'+cardDate(app.submitted_at));
+        if(app.review_note)box.append(element('p','審核說明：'+app.review_note));
+        const cleanup=action('刪除證件附件',async()=>{
+          if(!confirm('確定刪除這份申請的證件附件？待審核申請請先撤回。'))return;
+          const {error}=await supabaseClient.storage.from('identity-documents').remove(app.document_paths);
+          if(error)throw error;status.textContent='證件附件已刪除。';
+        });
+        cleanup.disabled=app.status==='pending';box.append(cleanup);page.append(box);
+      }
+      if(pending || data.status==='approved'){
+        page.append(action('撤回認證與證件同意',async()=>{
+          if(!confirm('撤回後將關閉認證功能，並刪除此帳號的證件附件，確定繼續？'))return;
+          await identityCall('withdraw');
+          const paths=applications.flatMap(a=>a.document_paths);
+          if(paths.length){const{error}=await supabaseClient.storage.from('identity-documents').remove(paths);if(error)status.textContent='已撤回；附件刪除失敗，可按「刪除證件附件」重試。';}
+          membershipUserId=null;await refreshMembership(userId);await openIdentityPage();
+        }));return;
+      }
+      if(!cfg.uploads_enabled||!cfg.operator_name||!cfg.contact_email||!cfg.storage_region){
+        page.append(element('p','證件上傳尚未開放。站方完成營運者、個資聯絡方式與儲存地區告知後，即可提出申請。','identity-notice'));return;
+      }
+      const form=element('form','','nav-card dialog-form');
+      function inputField(title,max){const label=element('label',title),input=element('input');input.required=true;input.maxLength=max;label.append(input);form.append(label);return input;}
+      const realName=inputField('真實姓名（僅供管理員查核，不公開）',80),workplace=inputField('工作單位／機構',160),occupation=inputField('職務／專業身分',60);
+      const label=element('label','工作證明圖片（1～3 張，每張最多 5 MB）'),files=element('input');files.type='file';files.accept='image/jpeg,image/png,image/webp';files.multiple=true;files.required=true;label.append(files);
+      const consent=consentField('我已閱讀工作身分證明蒐集告知，同意僅為本次人工審核使用本人資料，並確認已遮蔽不必要個資。');
+      const submit=element('button','送出人工審核','btn btn-primary');submit.type='submit';
+      form.append(label,element('p','請遮蔽身分證字號、住址、生日與不必要編號，不要上傳病患資料。','small-note'),action('閱讀證件蒐集告知',()=>openLegal('credential')),consent.label,submit);
+      page.append(form);
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();if(submit.disabled||!fresh())return;
+        const selected=[...files.files];
+        if(!consent.input.checked||!data.account_consent){status.textContent='請先閱讀並確認一般條款與本次證件蒐集同意。';return;}
+        if(selected.length<1||selected.length>3||selected.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024)){status.textContent='請選擇 1～3 張 JPG、PNG 或 WebP 圖片，每張不超過 5 MB。';return;}
+        submit.disabled=true;const paths=[];let submitted=false;
+        try{
+          await identityCall('accept',{kind:'credential',version:legalVersion()});
+          for(const file of selected){if(!fresh())throw Error('登入狀態已改變');const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type],path=userId+'/'+crypto.randomUUID()+'.'+ext;
+            const{error}=await supabaseClient.storage.from('identity-documents').upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;paths.push(path);}
+          await identityCall('submit',{real_name:realName.value.trim(),workplace:workplace.value.trim(),occupation:occupation.value.trim(),paths});submitted=true;
+          if(fresh())await openIdentityPage();
+        }catch(error){if(fresh())status.textContent='送審結果尚未確認：'+error.message+'。請重新進入認證頁確認，勿重複送出。';}
+        finally{submit.disabled=false;if(!submitted&&paths.length)await supabaseClient.storage.from('identity-documents').remove(paths);}
+      });
+    }catch(error){if(fresh())status.textContent=error.message||'認證服務暫時無法使用。';}
+  }
+
+  async function openRightsPage(){
+    if(!currentUser){showAuth('請登入後提出個資或帳號申請，方便確認申請人身分。');return;}
+    if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
+    const page=openNavPage('rightsNav','個資與帳號申請'),status=page.querySelector('[role="status"]');
+    page.append(element('p','可提出閱覽、複製、更正、停止利用、撤回認證、刪除資料／帳號或申訴。請勿在此附上身分證字號或證件照片；管理員會依需要核驗並處理。'));
+    const form=element('form','','nav-card dialog-form'),label=element('label','申請內容'),input=element('textarea');input.required=true;input.minLength=5;input.maxLength=2000;label.append(input);
+    const send=element('button','送出申請','btn btn-primary');form.append(label,send);page.append(form);
+    form.addEventListener('submit',async e=>{e.preventDefault();send.disabled=true;try{await identityCall('privacy_request',{body:input.value.trim()});status.textContent='申請已送交管理員，請保留帳號以便後續確認。';input.value='';}catch(e){status.textContent=e.message;}finally{send.disabled=false;}});
+  }
+  async function reportComment(commentId) {
+    const reason=prompt('請說明檢舉原因（5～1000 字）。');if(reason===null)return;
+    try{await supabaseClient.rpc('forum_comment_moderation',{action_name:'report',target_id:commentId,reason}).then(r=>{if(r.error)throw r.error;});alert('留言檢舉已送出。');}catch(e){alert(e.message||'檢舉未送出。');}
+  }
+  async function openAdminDashboard(tab='credentials') {
+    if(accessLevel<3)return;
+    if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
+    const page=openNavPage('adminNav','管理員後台'),status=page.querySelector('[role="status"]'),userId=currentUser?.id;
+    const tabs=element('div','','admin-tabs');
+    for(const [key,title] of [['credentials','證件審核'],['posts','文章檢舉'],['comments','留言檢舉'],['cards','感情狀態檢舉'],['settings','營運與個資設定'],['requests','個資與帳號申請']]){
+      if(accessLevel<4&&['credentials','cards','settings','requests'].includes(key))continue;
+      const button=action(title,()=>openAdminDashboard(key));button.setAttribute('aria-pressed',String(tab===key));tabs.append(button);
+    }page.append(tabs);const fresh=()=>currentUser?.id===userId&&activeNav==='adminNav'&&page.contains(tabs);
+    try{
+      if(tab==='credentials'){
+        const data=await identityCall('admin_list');if(!fresh())return;
+        if(!data.applications.length)page.append(element('p','目前沒有工作身分申請。'));
+        for(const app of data.applications){
+          const box=card(app.display_name+'・'+({pending:'待審核',approved:'已通過',rejected:'未通過',withdrawn:'已撤回'}[app.status]));
+          box.append(element('p','姓名：'+app.real_name+'／單位：'+app.workplace+'／職務：'+app.occupation),element('p','送審：'+cardDate(app.submitted_at),'small-note'));
+          if(app.review_note)box.append(element('p','審核紀錄：'+app.review_note));
+          if(app.status==='pending'){
+            box.append(action('查看私人證明',async()=>{
+              const{data,error}=await supabaseClient.storage.from('identity-documents').createSignedUrls(app.document_paths,60);if(error)throw error;if(!fresh())return;
+              const gallery=element('div','','identity-document-links');
+              for(const [i,item] of data.entries()){if(!item.signedUrl)continue;const a=element('a','證明圖片 '+(i+1));a.href=item.signedUrl;a.target='_blank';a.rel='noopener noreferrer';gallery.append(a);}
+              gallery.append(element('p','連結 60 秒後失效，請勿轉傳或下載留存。','small-note'));box.append(gallery);
+            }));
+            for(const [decision,label] of [['approved','通過認證'],['rejected','退回補件']])box.append(action(label,async()=>{
+              const note=prompt('請填寫審核說明（2～500 字，申請人可見）：');if(note===null)return;
+              await identityCall('review',{id:app.id,decision,note});
+              const{error}=await supabaseClient.storage.from('identity-documents').remove(app.document_paths);
+              if(error)alert('審核已完成，但附件尚未刪除，請在此申請按「刪除證件附件」重試。');
+              if(fresh())await openAdminDashboard(tab);
+            }));
+          }else box.append(action('刪除證件附件',async()=>{const{error}=await supabaseClient.storage.from('identity-documents').remove(app.document_paths);if(error)throw error;status.textContent='附件已刪除。';}));
+          page.append(box);
+        }
+      }else if(tab==='posts'){
+        const{data,error}=await supabaseClient.from('forum_reports').select('id,reason,posts(title,body)').eq('resolved',false).order('created_at');if(error)throw error;if(!fresh())return;
+        if(!data.length)page.append(element('p','目前沒有待處理的文章檢舉。'));
+        for(const r of data){const box=card(r.posts?.title||'文章已下架');box.append(element('p',r.posts?.body||''),element('p','原因：'+r.reason));
+          for(const [hide,label] of [[false,'不成立／結案'],[true,'下架文章']])box.append(action(label,async()=>{if(hide&&!confirm('確定下架這篇文章？'))return;const{error}=await supabaseClient.rpc('forum_resolve_report',{report_id:r.id,hide_post:hide});if(error)throw error;await openAdminDashboard(tab);}));page.append(box);}
+      }else if(tab==='comments'){
+        const{data,error}=await supabaseClient.rpc('forum_comment_moderation',{action_name:'list'});if(error)throw error;if(!fresh())return;
+        if(!data.length)page.append(element('p','目前沒有待處理的留言檢舉。'));
+        for(const r of data){const box=card('留言檢舉');box.append(element('p',r.body),element('p','原因：'+r.reason));
+          for(const[key,label]of[['hide','下架留言'],['dismiss','不成立／結案']])box.append(action(label,async()=>{if(key==='hide'&&!confirm('確定下架這則留言？'))return;const{error}=await supabaseClient.rpc('forum_comment_moderation',{action_name:key,target_id:r.id});if(error)throw error;await openAdminDashboard(tab);}));page.append(box);}
+      }else if(tab==='cards'){
+        const{data,error}=await supabaseClient.rpc('forum_card_report',{action_name:'list'});if(error)throw error;if(!fresh())return;
+        for(const r of data.reports||[]){const box=card(r.target_name+'・'+({pending:'待查核',confirmed:'成立・抽卡已停用',dismissed:'不成立'}[r.status]));box.append(element('p',r.reason));
+          if(r.status==='pending')for(const[key,label]of[['confirm','成立並停用抽卡'],['dismiss','不成立']])box.append(action(label,async()=>{if(!confirm('確定標記為「'+label+'」？'))return;const{error}=await supabaseClient.rpc('forum_card_report',{action_name:key,report_id:r.id});if(error)throw error;await openAdminDashboard(tab);}));page.append(box);}
+
+      }else if(tab==='requests'){
+        const requests=await identityCall('privacy_list');if(!fresh())return;
+        if(!requests.length)page.append(element('p','目前沒有個資申請。'));
+        for(const request of requests){const box=card(request.display_name+'・'+(request.resolved?'已處理':'待處理'));
+          box.append(element('p',request.body),element('p',cardDate(request.created_at),'small-note'));
+          if(request.review_note)box.append(element('p','處理紀錄：'+request.review_note));
+          if(!request.resolved)box.append(action('登記處理結果',async()=>{const note=prompt('請確認已實際完成申請事項，再填寫處理結果（此按鈕只登記結果，不會自動刪除帳號或資料）。');if(note===null)return;await identityCall('privacy_resolve',{id:request.id,note});await openAdminDashboard(tab);}));
+          page.append(box);}
+      }else{
+        const cfg=await identityCall('config');if(!fresh())return;const form=element('form','','nav-card dialog-form'),inputs={};
+        for(const[key,title]of[['operator_name','實際營運者全名'],['contact_email','個資聯絡 Email'],['storage_region','Supabase 實際儲存地區／國家（請向專案設定確認）']]){const label=element('label',title),input=element('input');input.required=true;input.value=cfg[key]||'';if(key==='contact_email')input.type='email';label.append(input);inputs[key]=input;form.append(label);}
+        const enabled=consentField('已確認告知內容及資料儲存地區，開放自願證件送審');enabled.input.required=false;enabled.input.checked=cfg.uploads_enabled;
+        const save=element('button','儲存設定','btn btn-primary');form.append(enabled.label,save);
+        form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await identityCall('save_config',{...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()])),uploads_enabled:enabled.input.checked});status.textContent='設定已儲存。';}catch(e){status.textContent=e.message;}finally{save.disabled=false;}});
+        page.append(form,element('p','填入真實且可用的聯絡資料後再開放證件蒐集；若個資用途變更，應另行告知與取得必要同意。','small-note'));
+      }
+    }catch(e){if(fresh())status.textContent=e.message||'無法載入後台。';}
+  }
+
   function showPermissions() {
     showForum('會員權限');
     for (const text of [
-      '訪客可瀏覽、搜尋公開文章。',
-      'Email 驗證後可在一般看板發文、留言、按讚、收藏、追蹤看板與會員及檢舉。',
-      '進階會員由站方人工審核，可在' + [...restrictedBoards].map(boardLabel).join('、') + '看板發文。',
-      '版主可處理檢舉和下架文章。',
-      '管理員可設定會員等級、指派版主、刪除文章及新增、修改、刪除探索看板。'
+      '訪客：可瀏覽首頁摘要與預覽留言，閱讀全文或搜尋須先 Email 註冊並登入。',
+      '已註冊未認證：可閱讀各看板全文與搜尋；不需提供工作證件。',
+      '已認證會員：人工審核工作證明後，可發文、留言、抽卡與使用互動功能。',
+      '已認證進階會員：另依原進階權限使用徵才、團購、買賣看板。',
+      '管理員：可審核工作證明、管理文章與留言檢舉、處理感情狀態檢舉。'
     ]) forumContent.append(element('p', text));
   }
 
@@ -2124,6 +2355,7 @@ let memberCommentActions = new Set();
     document.getElementById('levelSummary').textContent = label;
     document.getElementById('accountLevel').textContent = label;
     document.getElementById('moderationBtn').hidden = accessLevel < 3;
+    document.getElementById('adminMenuBtn').hidden = accessLevel < 3;
     for (const id of ['memberAdminBtn', 'boardAdminBtn', 'hiddenPostsBtn', 'cardReportsBtn']) {
       document.getElementById(id).hidden = accessLevel < 4;
     }
@@ -2180,7 +2412,7 @@ function refreshMembership(userId) {
           refreshNoticeBadge();
           refreshDmBadge();
 
-          if (accessLevel >= 1) {
+          if (currentUser) {
             const { data: profile, error: profileError } = await supabaseClient
               .from('profiles')
               .select('profile_completed_at')
@@ -2192,16 +2424,17 @@ function refreshMembership(userId) {
 
                         profileCompleted = Boolean(profile?.profile_completed_at);
 
-            if (!profileCompleted) {
+            if (!profileCompleted && accessLevel>=1) {
               openCompleteProfilePage();
               return;
             }
 
+            if(accessLevel>=1) {
             const { data: dailyReward, error: dailyRewardError } =
               await supabaseClient.rpc('claim_daily_login_experience');
 
             if (dailyRewardError) throw dailyRewardError;
-
+            }
             if (currentUser?.id !== userId) return;
           }
         }
@@ -3277,11 +3510,11 @@ function refreshMembership(userId) {
 async function loadMemberPosts() {
     const version = ++postLoadVersion;
     const reads = [
-      supabaseClient.from('posts')
+      currentUser ? supabaseClient.from('posts')
         .select('id,user_id,title,body,board,created_at,image_paths,comments(count)')
         .is('hidden_at', null)
         .order('created_at', { ascending: false })
-        .order('id', { ascending: false })
+        .order('id', { ascending: false }) : supabaseClient.rpc('forum_guest_feed')
     ];
 
     if (accessLevel >= 1) {
@@ -3301,7 +3534,7 @@ async function loadMemberPosts() {
       actions?.data.map(item => item.post_id + ':' + item.kind)
     );
 
-    feedPosts = posts.data || [];
+    feedPosts = (posts.data || []).map(post => currentUser ? post : ({...post,image_paths:[]}));
     const freshStats = await fetchArticleStats(feedPosts.map(post => post.id));
     if (version !== postLoadVersion) return;
     articleStats = new Map(freshStats.map(item => [item.post_id, item]));
@@ -3789,6 +4022,7 @@ function appendForumForm(label, buttonText, length, handler) {
 
   async function openPost(post, jumpToComments = false, focusCommentId = null, navigate = true) {
     if (!post?.id) return;
+    if (!currentUser) { showAuth('使用 Email 註冊並登入，即可閱讀完整文章與討論。首頁摘要與預覽留言可直接瀏覽。'); return; }
     if (articlePage.hidden) {
       articleReturn = { homeHidden: homeView.hidden, navHidden: navPage.hidden, scroll: window.scrollY, title: document.title };
     }
@@ -4218,6 +4452,7 @@ function appendForumForm(label, buttonText, length, handler) {
         composer.input.focus({ preventScroll: true });
       });
       controls.append(like, reply);
+      if(currentUser) controls.append(action('檢舉',()=>reportComment(comment.id)));
       if (accessLevel >= 1 && comment.user_id === currentUser?.id) {
         controls.append(action('刪除', async () => {
           if (!isCurrent() || !requireMember() || currentUser?.id !== comment.user_id) return;
@@ -4373,6 +4608,7 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function openSearchPage(query = '', focus = true) {
+    if (!currentUser) { showAuth('請先使用 Email 註冊或登入，即可搜尋完整文章。'); return; }
     const page = openNavPage('searchNav', '搜尋');
     const form = element('form', '', 'nav-card nav-search');
     const input = element('input', '', 'search');
@@ -4529,6 +4765,7 @@ function appendForumForm(label, buttonText, length, handler) {
         if (data.bio) identity.append(element('p', data.bio, 'profile-bio'));
         top.append(memberProfileLink(userId, data.display_name, data.avatar_url, true), identity);
         overview.append(top, profileLevelSummary(data));
+        if(own) overview.append(element('p',accessLevel>=3?'管理人員':accessLevel>=1?'✓ 工作身分已認證':'已註冊・工作身分尚未認證','identity-badge'),action('查看認證狀態',openIdentityPage));
         ranks.replaceChildren(profileRankGallery(data));
         ranks.hidden = false;
         if (!own) overview.append(socialFollowButton('user', userId));
@@ -5156,6 +5393,7 @@ async function editProfile(userId, name, profileData) {
   async function openCardsPage(notice = '') {
     const version = ++cardPageVersion;
     const page = openNavPage('cardsNav', '抽卡');
+    if (currentUser && accessLevel < 1) { const box=card('工作身分認證後即可抽卡');box.append(element('p','你仍可閱讀全文與搜尋文章。'),action('前往工作身分認證',openIdentityPage));page.append(box);return; }
     if (!currentUser) {
       const intro = card('認識牙科圈的新朋友'); page.append(intro);
       memberPrompt(intro, '登入並完成會員資料後，即可選擇加入。');
