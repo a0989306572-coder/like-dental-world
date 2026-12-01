@@ -4811,6 +4811,24 @@ function appendForumForm(label, buttonText, length, handler) {
     return { city, district };
   }
 
+
+  function createPersonalStatusFields(genderValue = '', relationshipValue = '') {
+    function field(title, choices, value) {
+      const label = element('label', title);
+      const control = element('select'); control.required = true;
+      for (const [key, text] of [['', '請選擇'], ...choices]) {
+        const option = element('option', text); option.value = key; control.append(option);
+      }
+      control.value = value || ''; label.append(control); return { label, control };
+    }
+    const gender = field('性別', [['male','男性'],['female','女性']], genderValue);
+    const relationship = field('感情狀態', [['single','單身'],['complicated','一言難盡'],['taken','非單身']], relationshipValue);
+    return { gender: gender.control, relationship: relationship.control, nodes: [
+      gender.label, relationship.label,
+      element('p', '性別與感情狀態僅供抽卡資格判定，不公開在主頁或卡片上。非單身會自動關閉抽卡。', 'small-note')
+    ] };
+  }
+
   async function openCompleteProfilePage() {
     if (!currentUser) return;
 
@@ -4866,6 +4884,7 @@ function appendForumForm(label, buttonText, length, handler) {
     bioInput.placeholder = '簡單介紹自己，最多300字';
     bioLabel.append(bioInput);
 
+    const personalStatus = createPersonalStatusFields();
     const submit = element('button', '儲存並完成資料', 'btn btn-primary');
     submit.type = 'submit';
 
@@ -4873,6 +4892,7 @@ function appendForumForm(label, buttonText, length, handler) {
       nameLabel,
       avatarLabel,
       occupationLabel,
+      ...personalStatus.nodes,
       cityLabel,
       districtLabel,
       bioLabel,
@@ -4893,7 +4913,7 @@ function appendForumForm(label, buttonText, length, handler) {
       const avatarFile = avatarInput.files?.[0];
 
       if (!displayName || !city || !district || !bio ||
-          !occupationInput.value || !avatarFile) {
+          !occupationInput.value || !avatarFile || !personalStatus.gender.value || !personalStatus.relationship.value) {
         status.textContent = '請完整填寫所有欄位。';
         return;
       }
@@ -4935,14 +4955,10 @@ function appendForumForm(label, buttonText, length, handler) {
           .from('avatars')
           .getPublicUrl(avatarPath);
 
-        const { error } = await supabaseClient.rpc('complete_my_profile', {
-          p_display_name: displayName,
-          p_avatar_url: avatarData.publicUrl,
-          p_occupation: occupationInput.value,
-          p_city: city,
-          p_district: district,
-          p_bio: bio
-        });
+        const { error } = await supabaseClient.rpc('forum_profile_details', { action_name: 'complete', profile_data: {
+          display_name: displayName, avatar_url: avatarData.publicUrl, occupation: occupationInput.value,
+          city, district, bio, gender: personalStatus.gender.value, relationship_status: personalStatus.relationship.value
+        } });
 
         if (error) throw error;
         if (currentUser?.id !== userId) return;
@@ -4973,8 +4989,14 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   
-function editProfile(userId, name, profileData) {
+async function editProfile(userId, name, profileData) {
+  if (currentUser?.id !== userId) return;
   showForum('編輯基本資料');
+  forumMessage.textContent = '正在讀取基本資料…';
+  const { data: privateData, error: privateError } = await supabaseClient.rpc('forum_profile_details', { action_name: 'load' });
+  if (currentUser?.id !== userId || !forumDialog.open) return;
+  if (privateError) { forumMessage.textContent = '無法讀取基本資料，請關閉後重試。'; return; }
+  forumMessage.textContent = '';
 
   const form = element('form', '', 'dialog-form');
 
@@ -5016,6 +5038,8 @@ function editProfile(userId, name, profileData) {
   occupation.value = profileData.occupation || '';
   occupation.required = true;
   addField('職業身分', occupation);
+  const personalStatus = createPersonalStatusFields(privateData.gender, privateData.relationship_status);
+  form.append(...personalStatus.nodes);
 
   const { city, district } = createLocationSelects(profileData.city || '', profileData.district || '');
   addField('縣市', city);
@@ -5073,15 +5097,12 @@ function editProfile(userId, name, profileData) {
       }
 
       const { data, error } = await supabaseClient.rpc(
-        'update_my_profile',
-        {
-          p_display_name: displayName.value.trim(),
-          p_avatar_url: avatarUrl,
-          p_occupation: occupation.value,
-          p_city: city.value.trim(),
-          p_district: district.value.trim(),
-          p_bio: bio.value.trim()
-        }
+        'forum_profile_details',
+        { action_name: 'update', profile_data: {
+          display_name: displayName.value.trim(), avatar_url: avatarUrl, occupation: occupation.value,
+          city: city.value.trim(), district: district.value.trim(), bio: bio.value.trim(),
+          gender: personalStatus.gender.value, relationship_status: personalStatus.relationship.value
+        } }
       );
 
       if (error) throw error;
@@ -5099,6 +5120,7 @@ function editProfile(userId, name, profileData) {
       rememberAccountAvatar(userId, profileData);
       forumMessage.textContent = '個人資料已成功更新！';
       if (activeNav === 'profileNav') await openProfilePage(userId);
+      else if (activeNav === 'cardsNav') { forumDialog.close(); await openCardsPage('基本資料已更新。'); }
 
     } catch (error) {
       console.error('個人資料更新失敗：', error);
@@ -5456,29 +5478,29 @@ function editProfile(userId, name, profileData) {
     const settings = card('抽卡設定');
     const status = element('p', '', 'small-note'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
     settings.append(element('p', data.suspended ? '抽卡已由管理員停用' : data.enabled ? '抽卡已開啟' : '抽卡已關閉', 'draw-setting'));
-    if (!data.gender || !data.relationship_status) settings.append(element('p', '請先填寫性別與感情狀態，再選擇是否公開卡片參加抽卡。', 'small-note'));
+
+    const missingStatus = !data.gender || !data.relationship_status;
+    settings.append(element('p', missingStatus ? '請到「編輯基本資料」填寫性別與感情狀態，再開啟抽卡。'
+      : '性別與感情狀態請至「編輯基本資料」修改。', 'small-note'));
+    settings.append(action('編輯基本資料', async () => {
+      const { data: profile, error } = await supabaseClient.from('profiles').select('id,display_name,avatar_url,occupation,city,district,bio').eq('id',userId).maybeSingle();
+      if (version !== cardPageVersion || currentUser?.id !== userId || activeNav !== 'cardsNav') return;
+      if (error || !profile) { status.textContent = '無法讀取個人資料，請稍後再試。'; return; }
+      await editProfile(userId, element('span', profile.display_name), profile);
+    }));
     const form = element('form', '', 'dialog-form');
-    function preferenceSelect(id, title, options, value) {
-      const label = element('label', title); label.htmlFor = id;
-      const select = element('select'); select.id = id; select.required = true;
-      for (const [key, text] of options) { const option = element('option', text); option.value = key; select.append(option); }
-      select.value = value || ''; form.append(label, select); return select;
-    }
-    const gender = preferenceSelect('cardGender', '性別（只配對異性）', [['','請選擇'],['male','男性'],['female','女性']], data.gender);
-    const relationship = preferenceSelect('cardRelationship', '感情狀態', [['','請選擇'],['single','單身'],['complicated','一言難盡'],['taken','非單身']], data.relationship_status);
     const switchLabel = element('label', '', 'card-optin');
-    const toggle = element('input'); toggle.type = 'checkbox'; toggle.checked = !!(data.opted_in && data.gender && data.relationship_status);
+    const toggle = element('input'); toggle.type = 'checkbox';
+    toggle.checked = !!data.enabled;
+    toggle.disabled = missingStatus || data.suspended || data.relationship_status === 'taken';
     switchLabel.append(toggle, document.createTextNode('開啟抽卡，並同意向配對會員公開頭像、暱稱、職業、縣市與簡介'));
-    const updateToggle = () => {
-      toggle.disabled = data.suspended || relationship.value === 'taken';
-      if (toggle.disabled) toggle.checked = false;
-    };
-    relationship.addEventListener('change', updateToggle); updateToggle();
-    const save = element('button', '儲存抽卡設定', 'btn btn-primary'); save.type = 'submit';
-    form.append(switchLabel, element('p', '非單身會強制關閉；改回單身後，需自行重新開啟。性別與感情狀態不公開在卡片上。', 'small-note'), save);
+    const save = element('button', '儲存抽卡設定', 'btn btn-primary'); save.type = 'submit'; save.disabled = missingStatus || data.suspended || data.relationship_status === 'taken';
+    form.append(switchLabel, element('p', '非單身會強制關閉；改回單身後，需自行重新開啟。', 'small-note'), save);
     form.addEventListener('submit', async event => {
-      event.preventDefault(); save.disabled = true;
-      const { error } = await supabaseClient.rpc('forum_card_preferences', { p_gender: gender.value, p_relationship: relationship.value, p_enabled: toggle.checked });
+      event.preventDefault();
+      if (save.disabled || currentUser?.id !== userId) return;
+      save.disabled = true;
+      const { error } = await supabaseClient.rpc('forum_cards', { action_name: 'join', enabled: toggle.checked });
       if (version !== cardPageVersion || currentUser?.id !== userId || activeNav !== 'cardsNav') return;
       if (error) { status.textContent = error.message; save.disabled = false; }
       else await openCardsPage('抽卡設定已儲存。');
