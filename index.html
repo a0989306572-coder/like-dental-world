@@ -1424,7 +1424,7 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
       <div class="nav-actions">
         <button class="btn btn-primary" id="loginBtn">登入／註冊</button>
         <details class="header-site-menu" id="siteMenu"><summary aria-label="網站與會員選單">▾</summary><div class="header-site-options">
-          <button type="button" id="identityMenuBtn">身分驗證</button><button type="button" id="adminMenuBtn" hidden>管理員後台</button>
+          <button type="button" id="identityMenuBtn">個人檔案</button><button type="button" id="adminMenuBtn" hidden>管理員後台</button>
           <button type="button" id="privacyMenuBtn">隱私權政策</button><button type="button" id="termsMenuBtn">服務條款</button><button type="button" id="rightsMenuBtn">聯繫我們</button>
         </div></details>
       </div>
@@ -1750,7 +1750,7 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
     toggle.setAttribute('aria-label', '個人選單');
     toggle.title = '個人選單';
     const options = element('div', '', 'profile-account-menu-options');
-    const edit = action('身分驗證', () => {
+    const edit = action('個人檔案', () => {
       menu.open = false;
       if (currentUser?.id === userId) editProfile(userId, name, profile);
     });
@@ -2223,7 +2223,7 @@ let memberCommentActions = new Set();
     const common=[
       ['適用範圍與版本','本服務為牙科產業交流平台。版本 '+legalVersion()+'，生效日 2026 年 12 月 1 日。營運者：'+operator+'；個資聯絡方式：'+contact+'。'],
       ['蒐集目的與資料','用於帳號管理、產業工作身分查核、社群互動、配對、申訴及防止冒用。一般註冊使用 Email、登入驗證資訊；基本資料除暱稱外可選填，包括頭像、職業、所在地、簡介、性別、感情狀態與 16 型人格；抽卡使用性別與感情狀態判定資格。工作身分審核另使用真實姓名、工作單位、職務與您選擇提供的證照或在職證明圖片。不要求身分證、醫療紀錄、病患資料或完整身分證字號。'],
-      ['利用範圍與對象','公開暱稱、頭像與您發表的內容可供其他使用者瀏覽；全文須登入。真實姓名、工作證明與審核內容不公開，限本人與受授權管理員為審核及申訴處理所需查看。性別與感情狀態預設僅供抽卡資格判定；您可另行勾選，將性別、感情狀態或 16 型人格公開為主頁標籤，並可隨時關閉。註冊信箱不公開。服務託管及儲存使用 GitHub Pages 與 Supabase，資料儲存地區：'+region+'。不將證件用於廣告、出售、公開展示或訓練 AI。依法令或有權機關要求提供時，僅限必要範圍。'],
+      ['利用範圍與對象','公開暱稱、頭像與您發表的內容可供其他使用者瀏覽；全文須登入。真實姓名、工作證明與審核內容不公開，限本人與受授權管理員為審核及申訴處理所需查看。職業、地區、性別、感情狀態及 16 型人格可顯示於個人主頁；新填寫的標籤預設顯示，可在個人檔案勾選隱藏。性別與感情狀態也用於判定抽卡資格。註冊信箱不公開。服務託管及儲存使用 GitHub Pages 與 Supabase，資料儲存地區：'+region+'。不將證件用於廣告、出售、公開展示或訓練 AI。依法令或有權機關要求提供時，僅限必要範圍。'],
       ['保存期間與刪除','帳號與同意紀錄保存於帳號使用及爭議處理必要期間。證件附件於審核完成或撤回時安排刪除；如刪除失敗，後台提供再次刪除功能。尚未送審的附件可由本人刪除。審核結果、審核時間及必要申請紀錄保留至帳號停止及必要爭議處理結束；撤回後停止以認證資格提供進階功能。備份與服務商留存依其實際備份週期清除，站方不得另作其他用途。'],
       ['您的權利與不提供的影響','您可請求查詢、閱覽、複製、補充更正、停止蒐集處理利用及刪除，並可撤回證件審核同意。請透過 '+contact+' 或「聯繫我們」提出，站方依法定期限處理；為防冒用，得要求合理核驗。您可自由選擇不提供證件，仍可註冊、閱讀完整文章與搜尋；發文、留言、抽卡及其他互動功能限通過認證者使用。不提供 Email 則僅能瀏覽首頁及預覽留言。'],
       ['保護措施與網站儲存','證件使用私人儲存區、帳號權限檢查及短效簽署連結。請遮蔽出生日期、住址、身分證字號、無關證照號碼及其他人的資料，只保留姓名、職務、機構與可供查核的資訊。瀏覽器會保存必要登入狀態、搜尋紀錄與本機草稿；可由瀏覽器清除，清除可能導致登出或草稿遺失。無系統能保證絕對安全，發生事故時站方將依法調查與通知。'],
@@ -2264,9 +2264,9 @@ let memberCommentActions = new Set();
     document.body.append(dialog);dialog.showModal();
   }
   async function openIdentityPage() {
-    if(!currentUser){showAuth('請先使用 Email 註冊或登入，再設定身分驗證資料。');return;}
+    if(!currentUser){showAuth('請先使用 Email 註冊或登入，再編輯個人檔案。');return;}
     if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
-    const userId=currentUser.id,host=openNavPage('identityNav','身分驗證');
+    const userId=currentUser.id,host=openNavPage('identityNav','個人檔案');
     const content=element('div','','identity-page-content');host.append(content);
     const basic=element('section','','nav-card identity-section identity-basic-section');basic.id='identityBasicSection';
     const work=element('section','','nav-card identity-section identity-work-section');work.id='identityWorkSection';
@@ -4970,7 +4970,7 @@ function appendForumForm(label, buttonText, length, handler) {
         const heading = element('h2');
         heading.append(name);
         identity.append(heading);
-        const publicTags = profileInfoTags(data);
+        const publicTags = profileInfoTags();
         identity.append(publicTags);
         supabaseClient.rpc('forum_profile_tags',{member_id:userId}).then(({data:tags,error:tagError})=>{
           if(!tagError&&isCurrent()&&publicTags.isConnected) publicTags.replaceWith(profileInfoTags(data,tags||{}));
@@ -4978,7 +4978,7 @@ function appendForumForm(label, buttonText, length, handler) {
         if (data.bio) identity.append(element('p', data.bio, 'profile-bio'));
         top.append(memberProfileLink(userId, data.display_name, data.avatar_url, true), identity);
         overview.append(top, profileLevelSummary(data));
-        if(own) overview.append(element('p',accessLevel>=3?'管理人員':accessLevel>=1?'✓ 工作身分已認證':'已註冊・工作身分尚未認證','identity-badge'),action('身分驗證',openIdentityPage));
+        if(own) overview.append(element('p',accessLevel>=3?'管理人員':accessLevel>=1?'✓ 工作身分已認證':'已註冊・工作身分尚未認證','identity-badge'),action('個人檔案',openIdentityPage));
         ranks.replaceChildren(profileRankGallery(data));
         ranks.hidden = false;
         if (!own) overview.append(socialFollowButton('user', userId));
@@ -5272,8 +5272,8 @@ function appendForumForm(label, buttonText, length, handler) {
     const tags = element('div', '', 'profile-info-tags');
     tags.setAttribute('aria-label', '公開個人標籤');
     function add(text, kind) { if (text) tags.append(element('span', text, 'profile-info-tag tag-' + kind)); }
-    if (profile.occupation) add('🦷 ' + profile.occupation, 'occupation');
-    if (profile.city) add('📍 ' + [profile.city, profile.district].filter(Boolean).join('・'), 'region');
+    if (profile.occupation && publicInfo.occupation !== false) add('🦷 ' + profile.occupation, 'occupation');
+    if (profile.city && publicInfo.region !== false) add('📍 ' + [profile.city, profile.district].filter(Boolean).join('・'), 'region');
     if (publicInfo.gender) add({male:'♂ 男性',female:'♀ 女性'}[publicInfo.gender], 'gender');
     if (publicInfo.mbti) add('🧩 ' + publicInfo.mbti, 'mbti');
     if (publicInfo.relationship_status) add({single:'🌱 單身',complicated:'☁️ 一言難盡',taken:'💞 非單身'}[publicInfo.relationship_status], 'relationship');
@@ -5308,13 +5308,13 @@ function appendForumForm(label, buttonText, length, handler) {
       const avatar = element('input'); avatar.type='file'; avatar.name='avatar'; avatar.accept='image/jpeg,image/png,image/webp';
       field('個人頭像（公開，選填）', avatar, true).append(element('p', 'JPG、PNG、WebP，最多 5 MB。不選新照片會保留原頭像。', 'small-note'));
       const occupation = createOccupationSelect(saved.occupation || ''); occupation.required=false; occupation.name='occupation'; occupation.options[0].textContent='不填寫';
-      field('職業（公開標籤，選填）', occupation);
+      const occupationField = field('職業（選填）', occupation);
       const gender = optionalSelect([['male','男性'],['female','女性']], saved.gender); gender.name='gender';
       const genderField = field('性別（選填）', gender);
       const {city, district} = createLocationSelects(saved.city || '', saved.district || ''); city.required=false; district.required=false; city.name='city'; district.name='district';
       city.options[0].textContent='不填寫'; if (district.options[0]) district.options[0].textContent='不填寫';
       city.addEventListener('change', () => { if (district.options[0]) district.options[0].textContent=city.value ? '不填寫' : '請先選擇縣市'; });
-      field('所在縣市（公開標籤，選填）', city); field('行政區（公開標籤，選填）', district);
+      const regionField = field('所在縣市（選填）', city); field('行政區（選填）', district);
       const types = ['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
       const mbti = optionalSelect(types.map(value => [value, value]), saved.mbti); mbti.name='mbti';
       const mbtiField = field('16 型人格（選填）', mbti);
@@ -5323,11 +5323,12 @@ function appendForumForm(label, buttonText, length, handler) {
       const publication = {};
       function publicToggle(box, control, key) {
         const label = element('label', '', 'legal-check profile-public-toggle');
-        const checkbox = element('input'); checkbox.type='checkbox'; checkbox.name='publish_' + key; checkbox.checked=Boolean(saved.public_fields?.[key]);
+        const checkbox = element('input'); checkbox.type='checkbox'; checkbox.name='hide_' + key; checkbox.checked=Boolean(control.value) && saved.public_fields?.[key] === false;
         function sync() { checkbox.disabled=!control.value; if (checkbox.disabled) checkbox.checked=false; }
         sync(); control.addEventListener('change', sync);
-        label.append(checkbox, element('span', '顯示於個人主頁')); box.append(label); publication[key]=checkbox;
+        label.append(checkbox, element('span', '不顯示於個人主頁')); box.append(label); publication[key]=checkbox;
       }
+      publicToggle(occupationField, occupation, 'occupation'); publicToggle(regionField, city, 'region');
       publicToggle(genderField, gender, 'gender'); publicToggle(mbtiField, mbti, 'mbti'); publicToggle(relationshipField, relationship, 'relationship_status');
       const bio = element('textarea'); bio.name='bio'; bio.rows=3; bio.maxLength=300; bio.value=saved.bio || ''; bio.placeholder='介紹一下自己，最多 300 字';
       field('個人簡介（公開，選填）', bio, true);
@@ -5335,15 +5336,16 @@ function appendForumForm(label, buttonText, length, handler) {
       function updatePreview() {
         preview.replaceChildren(element('p', '你的公開標籤預覽', 'small-note'));
         const tags = profileInfoTags({occupation:occupation.value, city:city.value, district:district.value}, {
-          gender:publication.gender.checked ? gender.value : null,
-          relationship_status:publication.relationship_status.checked ? relationship.value : null,
-          mbti:publication.mbti.checked ? mbti.value : null
+          gender:!publication.gender.checked ? gender.value : null,
+          relationship_status:!publication.relationship_status.checked ? relationship.value : null,
+          mbti:!publication.mbti.checked ? mbti.value : null,
+          occupation:!publication.occupation.checked, region:!publication.region.checked
         });
         preview.append(tags.hidden ? element('p', '選擇想分享的資訊，就會出現專屬小標籤。', 'small-note') : tags);
       }
       form.addEventListener('input', updatePreview); form.addEventListener('change', updatePreview); updatePreview();
       const save = element('button', '儲存基本資料', 'btn btn-primary'); save.type='submit';
-      form.append(grid, element('p', '性別與感情狀態供抽卡資格判定，只有勾選公開才顯示為主頁標籤。抽卡另須通過工作認證、填妥配對資料與頭像簡介；非單身會關閉抽卡。', 'small-note'), preview, save, status);
+      form.append(grid, element('p', '已填寫的標籤預設顯示於個人主頁，可勾選隱藏。性別與感情狀態也用於判定抽卡資格。抽卡另須通過工作認證、填妥配對資料與頭像簡介；非單身會關閉抽卡。', 'small-note'), preview, save, status);
       section.append(form);
       let pendingAvatar = null;
       avatar.addEventListener('change', () => { pendingAvatar=null; });
@@ -5368,7 +5370,7 @@ function appendForumForm(label, buttonText, length, handler) {
           const payload={display_name:nickname.value.trim(), avatar_url:avatarUrl, occupation:occupation.value,
             city:city.value, district:district.value, bio:bio.value.trim(), gender:gender.value,
             relationship_status:relationship.value, mbti:mbti.value,
-            public_fields:Object.fromEntries(Object.entries(publication).map(([key, input]) => [key,input.checked]))};
+            public_fields:Object.fromEntries(Object.entries(publication).map(([key, input]) => [key,!input.checked]))};
           const {data, error: saveError}=await supabaseClient.rpc('forum_profile_details', {action_name:'save',profile_data:payload});
           if (saveError) throw saveError;
           if (!fresh()) return;
@@ -5416,7 +5418,7 @@ function appendForumForm(label, buttonText, length, handler) {
       if (identityProfile?.verification_status !== 'approved') {
         loading.replaceChildren(element('h2','工作身分認證後即可抽卡'),
           element('p','管理員也需要通過工作身分認證，才能抽卡或被其他會員抽到。','small-note'),
-          action('前往身分驗證',openIdentityPage));
+          action('前往個人檔案',openIdentityPage));
         return;
       }
       const { data, error } = await supabaseClient.rpc('forum_cards', { action_name: 'load' });
