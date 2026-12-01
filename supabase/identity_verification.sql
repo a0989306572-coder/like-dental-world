@@ -111,7 +111,7 @@ begin
  elsif action_name='submit' then
   perform pg_advisory_xact_lock(hashtextextended(me::text,500));
   if not cfg.uploads_enabled or btrim(cfg.operator_name)='' or btrim(cfg.contact_email)='' or btrim(cfg.storage_region)='' then raise exception '證件上傳尚未開放，請等待站方完成個資告知設定' using errcode='22023';end if;
-  if not exists(select 1 from forum_private.legal_acceptances where user_id=me and kind='credential' and version=cfg.policy_version) then raise exception '請先確認證件蒐集告知與同意' using errcode='22023';end if;
+  if not exists(select 1 from forum_private.legal_acceptances where user_id=me and kind='credential' and version=cfg.policy_version) or not exists(select 1 from forum_private.legal_acceptances where user_id=me and kind='account' and version=cfg.policy_version) then raise exception '請先確認證件蒐集告知與同意' using errcode='22023';end if;
   if exists(select 1 from forum_private.identity_applications where user_id=me and status='pending') then raise exception '已有待審核申請，請勿重複送出' using errcode='22023';end if;
   select array_agg(value) into paths from jsonb_array_elements_text(payload->'paths');
   if coalesce(cardinality(paths),0) not between 1 and 3 then raise exception '請上傳 1～3 張證明圖片' using errcode='22023';end if;
@@ -187,7 +187,7 @@ $function$
 
 create or replace function forum_private.comment_moderation(action_name text,target_id uuid default null,reason text default null) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare me uuid:=auth.uid(); r forum_private.comment_reports%rowtype;
+declare me uuid:=auth.uid(); report_row forum_private.comment_reports%rowtype;
 begin
  if me is null or not forum_private.registered_reader() then raise exception '請先登入' using errcode='42501';end if;
  if action_name='report' then
@@ -198,11 +198,11 @@ begin
  end if;
  if forum_private.access_level()<3 then raise exception '僅管理員或版主可以操作' using errcode='42501';end if;
  if action_name in ('hide','dismiss') then
-  select * into r from forum_private.comment_reports where id=target_id for update;
+  select * into report_row from forum_private.comment_reports where id=target_id for update;
   if not found then raise exception '檢舉不存在' using errcode='22023';end if;
-  update forum_private.comment_reports set resolved=true,reviewed_by=me where id=r.id;
-  if action_name='hide' then update public.comments set hidden_at=now() where id=r.comment_id;
-   update forum_private.comment_reports set resolved=true,reviewed_by=me where comment_id=r.comment_id;end if;
+  update forum_private.comment_reports set resolved=true,reviewed_by=me where id=report_row.id;
+  if action_name='hide' then update public.comments set hidden_at=now() where id=report_row.comment_id;
+   update forum_private.comment_reports set resolved=true,reviewed_by=me where comment_id=report_row.comment_id;end if;
  elsif action_name<>'list' then raise exception '無效操作' using errcode='22023';end if;
  return coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'reason',r.reason,'created_at',r.created_at,'body',c.body,'comment_id',c.id,'post_id',c.post_id,'resolved',r.resolved) order by r.created_at desc)
  from forum_private.comment_reports r join public.comments c on c.id=r.comment_id where not r.resolved),'[]'::jsonb);
@@ -297,3 +297,5 @@ begin
 end $$;
 revoke all on function forum_private.capture_signup_consent() from public,anon,authenticated;
 create trigger capture_signup_consent after insert on auth.users for each row execute function forum_private.capture_signup_consent();
+
+grant usage on schema forum_private to anon;
