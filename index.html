@@ -2259,10 +2259,16 @@ let memberCommentActions = new Set();
     if(!currentUser){showAuth('請登入後提出個資或帳號申請，方便確認申請人身分。');return;}
     if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
     const page=openNavPage('rightsNav','個資與帳號申請'),status=page.querySelector('[role="status"]');
+    const ownerId=currentUser.id;
     page.append(element('p','可提出閱覽、複製、更正、停止利用、撤回認證、刪除資料／帳號或申訴。請勿在此附上身分證字號或證件照片；管理員會依需要核驗並處理。'));
     const form=element('form','','nav-card dialog-form'),label=element('label','申請內容'),input=element('textarea');input.required=true;input.minLength=5;input.maxLength=2000;label.append(input);
     const send=element('button','送出申請','btn btn-primary');form.append(label,send);page.append(form);
-    form.addEventListener('submit',async e=>{e.preventDefault();send.disabled=true;try{await identityCall('privacy_request',{body:input.value.trim()});status.textContent='申請已送交管理員，請保留帳號以便後續確認。';input.value='';}catch(e){status.textContent=e.message;}finally{send.disabled=false;}});
+    form.addEventListener('submit',async e=>{e.preventDefault();send.disabled=true;try{await identityCall('privacy_request',{body:input.value.trim()});if(currentUser?.id!==ownerId)return; await openRightsPage();navPage.querySelector('[role="status"]').textContent='申請已送交管理員，可回到本頁查看處理結果。';input.value='';}catch(e){status.textContent=e.message;}finally{send.disabled=false;}});
+    try {
+      const requests=await identityCall('my_requests');
+      if(currentUser?.id!==ownerId||activeNav!=='rightsNav')return;
+      for(const r of requests){const box=card(r.resolved?'申請已處理':'申請待處理');box.append(element('p',r.body),element('p',cardDate(r.created_at),'small-note'));if(r.review_note)box.append(element('p','處理結果：'+r.review_note));page.append(box);}
+    }catch(e){status.textContent='申請紀錄暫時無法載入。';}
   }
   async function reportComment(commentId) {
     const reason=prompt('請說明檢舉原因（5～1000 字）。');if(reason===null)return;
@@ -2365,7 +2371,13 @@ let memberCommentActions = new Set();
 function refreshMembership(userId) {
     if (membershipUserId === userId && membershipRequest) return membershipRequest;
 
+    const changedAccount = membershipUserId !== userId;
     membershipUserId = userId;
+    if (changedAccount) {
+      articlePageContent.replaceChildren();
+      if (['identityNav','adminNav','rightsNav'].includes(activeNav)) { navPage.replaceChildren(); showFeed(); }
+      if (!userId) leaveArticlePage();
+    }
     refreshAccountAvatar(userId);
     dmBadgeVersion++;
     document.getElementById('messageBadge').hidden = true;
