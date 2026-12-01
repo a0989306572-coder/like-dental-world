@@ -1344,6 +1344,12 @@
 .card-slot { padding:14px; background:var(--surface-inset); border:1px solid var(--line); border-radius:10px; }
 .draw-person > .dm-avatar { display:block; width:80px; height:80px; border-radius:18px; overflow:hidden; }
 .draw-person > .dm-avatar img { width:100%; height:100%; object-fit:cover; }
+.card-participation-bar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; color:var(--muted); font-size:13px; }
+.card-participation-bar .btn { padding:8px 14px; }
+.card-profile-prompt { max-width:420px; padding:24px; }
+.card-profile-prompt h2 { margin:0 0 12px; font-size:20px; }
+.card-profile-prompt p { line-height:1.7; }
+.card-profile-prompt .dialog-actions { justify-content:flex-end; margin-top:20px; }
 </style>
 </head>
 <body>
@@ -5150,10 +5156,8 @@ async function editProfile(userId, name, profileData) {
   async function openCardsPage(notice = '') {
     const version = ++cardPageVersion;
     const page = openNavPage('cardsNav', '抽卡');
-    const intro = card('認識牙科圈的新朋友');
-    intro.append(element('p', '每天午夜 00:00 與中午 12:00 各開放一張卡片（台灣時間），Lv.10 每天另有一張全天加抽。限單身或一言難盡的會員參加，只配對異性。', 'small-note'));
-    page.append(intro);
     if (!currentUser) {
+      const intro = card('認識牙科圈的新朋友'); page.append(intro);
       memberPrompt(intro, '登入並完成會員資料後，即可選擇加入。');
       return;
     }
@@ -5475,43 +5479,32 @@ async function editProfile(userId, name, profileData) {
     }
   }
   async function renderCardsPage(page, data, version, userId) {
-    const settings = card('抽卡設定');
-    const status = element('p', '', 'small-note'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-    settings.append(element('p', data.suspended ? '抽卡已由管理員停用' : data.enabled ? '抽卡已開啟' : '抽卡已關閉', 'draw-setting'));
 
     const missingStatus = !data.gender || !data.relationship_status;
-    settings.append(element('p', missingStatus ? '請到「編輯基本資料」填寫性別與感情狀態，再開啟抽卡。'
-      : '性別與感情狀態請至「編輯基本資料」修改。', 'small-note'));
-    settings.append(action('編輯基本資料', async () => {
-      const { data: profile, error } = await supabaseClient.from('profiles').select('id,display_name,avatar_url,occupation,city,district,bio').eq('id',userId).maybeSingle();
+    const status = element('p', '', 'small-note');
+    status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+    const editBasics = async () => {
+      const { data: profile, error } = await supabaseClient.from('profiles')
+        .select('id,display_name,avatar_url,occupation,city,district,bio').eq('id',userId).maybeSingle();
       if (version !== cardPageVersion || currentUser?.id !== userId || activeNav !== 'cardsNav') return;
       if (error || !profile) { status.textContent = '無法讀取個人資料，請稍後再試。'; return; }
-      await editProfile(userId, element('span', profile.display_name), profile);
-    }));
-    const form = element('form', '', 'dialog-form');
-    const switchLabel = element('label', '', 'card-optin');
-    const toggle = element('input'); toggle.type = 'checkbox';
-    toggle.checked = !!data.enabled;
-    toggle.disabled = missingStatus || data.suspended || data.relationship_status === 'taken';
-    switchLabel.append(toggle, document.createTextNode('開啟抽卡，並同意向配對會員公開頭像、暱稱、職業、縣市與簡介'));
-    const save = element('button', '儲存抽卡設定', 'btn btn-primary'); save.type = 'submit'; save.disabled = missingStatus || data.suspended || data.relationship_status === 'taken';
-    form.append(switchLabel, element('p', '非單身會強制關閉；改回單身後，需自行重新開啟。', 'small-note'), save);
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (save.disabled || currentUser?.id !== userId) return;
-      save.disabled = true;
-      const { error } = await supabaseClient.rpc('forum_cards', { action_name: 'join', enabled: toggle.checked });
-      if (version !== cardPageVersion || currentUser?.id !== userId || activeNav !== 'cardsNav') return;
-      if (error) { status.textContent = error.message; save.disabled = false; }
-      else await openCardsPage('抽卡設定已儲存。');
-    });
-    settings.append(form, action('重新整理', () => openCardsPage()), status);
-    if (accessLevel >= 4) settings.append(action('抽卡檢舉管理', openCardReports));
-    page.append(settings);
+      await editProfile(userId, element('span',profile.display_name),profile);
+    };
+    if (!missingStatus) {
+      const settings = element('div','','card-participation-bar');
+      settings.append(element('span',data.suspended ? '抽卡已停用' : data.relationship_status === 'taken' ? '非單身・抽卡關閉' : data.enabled ? '抽卡已開啟' : '抽卡已關閉'));
+      if (!data.suspended && data.relationship_status !== 'taken') {
+        const toggle = action(data.enabled ? '關閉抽卡' : '開啟抽卡', () => performCardAction('join',null,!data.enabled));
+        toggle.setAttribute('aria-label',data.enabled ? '關閉抽卡，不再參加配對' : '開啟抽卡，公開卡片參加配對');
+        settings.append(toggle);
+      }
+      page.append(settings);
+    }
+    page.append(status);
+    if (accessLevel >= 4) page.append(action('抽卡檢舉管理',openCardReports));
     const pending = data.cards.filter(pair => !pair.matched_at);
     const friends = data.cards.filter(pair => pair.matched_at);
     const today = card('今天的卡片');
-    today.append(element('p', '午夜與午間各一張，中午前不能使用午間卡片。當天未抽的午夜卡可於當天稍晚抽；次數不跨日累積。', 'small-note'));
     const slots = element('div', '', 'card-slot-grid');
     for (const slot of data.slots || []) {
       const box = element('section', '', 'card-slot');
@@ -5521,7 +5514,7 @@ async function editProfile(userId, name, profileData) {
       if (slot.used) {
         box.append(element('p', matched ? '已成為卡友' : pair?.person && pair.available ? '卡片已固定，下方可查看' : '本次已抽取，卡片目前無法互動', 'small-note'));
       } else {
-        box.append(element('p', !slot.unlocked ? '中午 12:00 開放' : !data.enabled ? '請先開啟抽卡' : '尚未抽取', 'small-note'));
+        box.append(element('p', !slot.unlocked ? '中午 12:00 開放' : !data.enabled ? (missingStatus ? '請先完善基本資料' : '請先開啟抽卡') : '尚未抽取', 'small-note'));
         const draw = action('抽這張卡片', () => performCardAction('draw_' + slot.key));
         draw.className = 'btn btn-primary'; draw.disabled = !slot.unlocked || !data.enabled;
         box.append(draw);
@@ -5556,11 +5549,25 @@ async function editProfile(userId, name, profileData) {
       blocks.append(row);
     }
     page.append(blocks);
-    const rules = card('配對規則');
+    const rules = element('details','','nav-card nav-details');
+    rules.append(element('summary','配對規則'));
     rules.append(element('p', '台灣時間每天 00:00、12:00 各開放一抽；Lv.10 另有一張全天加抽。相同日期與時段只能取得同一張卡，略過或封鎖不補抽。', 'small-note'),
       element('p', '雙方皆須驗證 Email、完成個人資料，感情狀態為單身或一言難盡並開啟抽卡，只配對異性。非單身、關閉抽卡、遭管理員停用或互相封鎖者，不會被抽到。抽過的人永遠不會再抽到。', 'small-note'),
       element('p', '可抽對象用完時顯示「暫時沒有新的卡片」，有新對象加入後可再試。卡友邀請保留 7 天，雙方送出邀請才成為卡友；既有卡友不因關閉抽卡而解除。', 'small-note'));
     page.append(rules);
+    if (missingStatus && version === cardPageVersion && currentUser?.id === userId && activeNav === 'cardsNav') {
+      const prompt = element('dialog','','site-dialog card-profile-prompt');
+      prompt.setAttribute('aria-labelledby','cardProfilePromptTitle');
+      const title = element('h2','先完善基本資料'); title.id='cardProfilePromptTitle';
+      const missing = [!data.gender ? '性別' : '', !data.relationship_status ? '感情狀態' : ''].filter(Boolean).join('與');
+      const controls = element('div','','dialog-actions');
+      controls.append(action('稍後再說',()=>prompt.close()),action('前往完善資料',()=>{
+        prompt.close(); editBasics();
+      }));
+      prompt.append(title,element('p','請先填寫'+missing+'，完成後即可開啟抽卡。'),controls);
+      prompt.addEventListener('close',()=>prompt.remove(),{once:true});
+      page.append(prompt); prompt.showModal();
+    }
   }
 
   let dmPageVersion = 0;
