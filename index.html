@@ -2169,6 +2169,15 @@ let memberCommentActions = new Set();
     const {data,error}=await supabaseClient.rpc('forum_identity',{action_name,payload});
     if(error) throw error; return data;
   }
+  function createOccupationSelect(selected = '') {
+    const select = element('select');
+    select.required = true;
+    select.append(new Option('請選擇職業身分', ''),
+      ...['牙醫師', '牙醫助理', '牙體技術師', '牙科衛生師', '牙醫學生', '牙材廠商', '診所行政／管理人員', '其他']
+        .map(value => new Option(value, value)));
+    select.value = selected;
+    return select;
+  }
   function consentField(text) {
     const label=element('label','','legal-check'); const input=element('input'); input.type='checkbox';input.required=true;
     label.append(input,element('span',text));return {label,input};
@@ -2264,7 +2273,9 @@ let memberCommentActions = new Set();
       }
       const form=element('form','','nav-card dialog-form');
       function inputField(title,max){const label=element('label',title),input=element('input');input.required=true;input.maxLength=max;label.append(input);form.append(label);return input;}
-      const realName=inputField('真實姓名（僅供管理員查核，不公開）',80),workplace=inputField('工作單位／機構',160),occupation=inputField('職務／專業身分',60);
+      const realName=inputField('真實姓名（僅供管理員查核，不公開）',80),workplace=inputField('工作單位／機構',160);
+      const occupationLabel=element('label','職業身分'),occupation=createOccupationSelect();
+      occupation.name='occupation';occupationLabel.append(occupation);form.append(occupationLabel);
       const label=element('label','工作證明圖片（1～3 張，每張最多 5 MB）'),files=element('input');files.type='file';files.accept='image/jpeg,image/png,image/webp';files.multiple=true;files.required=true;label.append(files);
       const consent=consentField('我已閱讀工作身分證明蒐集告知，同意僅為本次人工審核使用本人資料，送出資料即代表我已確認上述所有資料皆為我本人所有，並無盜用或偽造。');
       consent.label.classList.add('credential-consent');
@@ -5259,21 +5270,7 @@ function appendForumForm(label, buttonText, length, handler) {
     avatarLabel.append(avatarInput);
 
     const occupationLabel = element('label', '選擇職業身分');
-    const occupationInput = element('select', '');
-    for (const value of [
-      '牙醫師',
-      '牙醫助理',
-      '牙體技術師',
-      '牙科衛生師',
-      '牙醫學生',
-      '牙材廠商',
-      '診所行政／管理人員',
-      '其他'
-    ]) {
-      occupationInput.add(new Option(value, value));
-    }
-    occupationInput.add(new Option('請選擇職業身分', ''), 0);
-    occupationInput.required = true;
+    const occupationInput = createOccupationSelect();
     occupationLabel.append(occupationInput);
 
     const { city: cityInput, district: districtInput } = createLocationSelects();
@@ -5423,26 +5420,7 @@ async function editProfile(userId, name, profileData) {
   avatarInput.accept = 'image/*';
   addField('更換頭像', avatarInput);
 
-  const occupation = element('select');
-  const occupations = [
-    '牙醫師',
-    '牙醫助理',
-    '牙體技術師',
-    '牙科衛生師',
-    '牙醫學生',
-    '牙材廠商',
-    '診所行政／管理人員',
-    '其他'
-  ];
-
-  occupations.forEach(value => {
-    const option = element('option', value);
-    option.value = value;
-    occupation.append(option);
-  });
-
-  occupation.value = profileData.occupation || '';
-  occupation.required = true;
+  const occupation = createOccupationSelect(profileData.occupation || '');
   addField('職業身分', occupation);
   const personalStatus = createPersonalStatusFields(privateData.gender, privateData.relationship_status);
   form.append(...personalStatus.nodes);
