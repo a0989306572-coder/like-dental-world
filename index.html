@@ -1411,6 +1411,7 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
 .identity-work-section>.nav-card{background:var(--surface-inset);margin:0 0 18px}
 @media(max-width:650px){.identity-fields-grid{grid-template-columns:1fr;gap:18px}.identity-field-wide{grid-column:auto}.identity-page-content{gap:18px}.identity-section>h2{font-size:21px}.profile-info-tag{font-size:13px;padding:5px 10px}}
 
+.identity-required-mark { color: #ff737b; }
 </style>
 </head>
 <body>
@@ -2276,11 +2277,23 @@ let memberCommentActions = new Set();
     await Promise.all([renderBasicIdentitySection(basic,userId,fresh),renderWorkIdentitySection(work,userId,fresh,status)]);
   }
 
+  function identityFieldLabel(title, control) {
+    const caption = element('span', title);
+    if (control.required) {
+      const mark = element('span', ' *', 'identity-required-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      caption.append(mark);
+    }
+    const label = element('label');
+    label.append(caption, control);
+    return label;
+  }
+
   async function renderWorkIdentitySection(page,userId,outerFresh,status) {
     const revision=String((Number(page.dataset.revision)||0)+1);page.dataset.revision=revision;
     const fresh=()=>outerFresh()&&page.dataset.revision===revision;
     status.textContent='';
-    page.replaceChildren(element('h2','工作身分認證'),
+    page.replaceChildren(element('h2','職業身分認證'),
       element('p','自願申請。以下真實姓名、工作單位、職務與證件僅供本人及後台管理員人工審核，不會顯示於其他人的畫面或個人主頁。','identity-section-note'),status);
     try{
       const data=await identityCall('status');if(!fresh())return;
@@ -2313,11 +2326,11 @@ let memberCommentActions = new Set();
       if(!canSubmit) page.append(element('p','證件上傳尚未開放。站方完成營運者、個資聯絡方式與儲存地區告知後，即可提出申請；基本資料仍可獨立儲存。','identity-notice'));
       const form=element('form','','dialog-form identity-work-form');
       const fields=element('fieldset','','identity-credential-fields');fields.disabled=!canSubmit;form.append(fields);
-      function inputField(title,max){const label=element('label',title),input=element('input');input.required=true;input.maxLength=max;label.append(input);fields.append(label);return input;}
-      const realName=inputField('真實姓名（僅供管理員查核，不公開）',80),workplace=inputField('工作單位／機構',160);
-      const occupationLabel=element('label','職業身分'),occupation=createOccupationSelect();
-      occupation.name='occupation';occupationLabel.append(occupation);fields.append(occupationLabel);
-      const label=element('label','工作證明圖片（1～3 張，每張最多 5 MB）'),files=element('input');files.type='file';files.accept='image/jpeg,image/png,image/webp';files.multiple=true;files.required=true;label.append(files);
+      function inputField(title,max){const input=element('input');input.required=true;input.maxLength=max;fields.append(identityFieldLabel(title,input));return input;}
+      const realName=inputField('真實姓名',80),workplace=inputField('工作單位／機構',160);
+      const occupation=createOccupationSelect();
+      occupation.name='occupation';fields.append(identityFieldLabel('職業身分',occupation));
+      const files=element('input');files.type='file';files.accept='image/jpeg,image/png,image/webp';files.multiple=true;files.required=true;const label=identityFieldLabel('工作證明圖片',files);
       const consent=consentField('我已閱讀工作身分證明蒐集告知，同意僅為本次人工審核使用本人資料，送出資料即代表我已確認上述所有資料皆為我本人所有，並無盜用或偽造。');
       consent.label.classList.add('credential-consent');
       consent.input.disabled=true;
@@ -2328,12 +2341,14 @@ let memberCommentActions = new Set();
         credentialNoticeRead=true;consent.input.disabled=false;consent.input.title='';
       }));
       noticeLink.className='legal-inline-link';
+      const consentMark = element('span', '* ', 'identity-required-mark');
+      consentMark.setAttribute('aria-hidden', 'true');
       consent.label.querySelector('span').replaceChildren(
-        document.createTextNode('我已閱讀'),noticeLink,
+        consentMark, document.createTextNode('我已閱讀'),noticeLink,
         document.createTextNode('，同意僅為本次人工審核使用本人資料，送出資料即代表我已確認上述所有資料皆為我本人所有，並無盜用或偽造。')
       );
       const submit=element('button','送出人工審核','btn btn-primary');submit.type='submit';
-      fields.append(label,element('p','請遮蔽身分證字號、住址、生日與不必要編號，不要上傳病患資料。','small-note'),consent.label,submit);
+      fields.append(label,element('p','可上傳 1～3 張圖片，每張最多 5 MB。請遮蔽身分證字號、住址、生日與不必要編號，不要上傳病患資料。','small-note'),consent.label,submit);
       page.append(form);
       form.addEventListener('submit',async event=>{
         event.preventDefault();if(!canSubmit||submit.disabled||!fresh())return;
@@ -5283,7 +5298,7 @@ function appendForumForm(label, buttonText, length, handler) {
 
   async function renderBasicIdentitySection(section, userId, fresh) {
     section.replaceChildren(element('h2', '基本資料'),
-      element('p', '先分享你願意提供的部分。暱稱必填，其餘都能留空、之後再補；儲存基本資料不會送出工作認證。', 'identity-section-note'));
+      element('p', '先分享你願意提供的部分。暱稱會公開顯示，註冊信箱由系統帶入且不公開。其他欄位可日後再補。', 'identity-section-note'));
     const loading = element('p', '正在讀取基本資料…', 'small-note'); section.append(loading);
     try {
       const {data: saved, error} = await supabaseClient.rpc('forum_profile_details', {action_name:'load'});
@@ -5295,31 +5310,31 @@ function appendForumForm(label, buttonText, length, handler) {
       const status = element('p', '', 'dialog-message'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
       function field(title, control, wide = false) {
         const box = element('div', '', 'identity-field' + (wide ? ' identity-field-wide' : ''));
-        const label = element('label', title); label.append(control); box.append(label); grid.append(box); return box;
+        const label = identityFieldLabel(title, control); box.append(label); grid.append(box); return box;
       }
       function optionalSelect(values, value = '') {
         const select = element('select'); select.append(new Option('不填寫', ''), ...values.map(([key, text]) => new Option(text, key)));
         select.value = value || ''; return select;
       }
       const nickname = element('input'); nickname.name='display_name'; nickname.maxLength=40; nickname.required=true; nickname.autocomplete='nickname'; nickname.value=saved.display_name || '';
-      field('暱稱（公開，必填）', nickname);
+      field('暱稱', nickname);
       const email = element('input'); email.type='email'; email.name='email'; email.readOnly=true; email.value=saved.email || currentUser.email || '';
-      field('註冊信箱（自動帶入，不公開）', email);
+      field('註冊信箱', email);
       const avatar = element('input'); avatar.type='file'; avatar.name='avatar'; avatar.accept='image/jpeg,image/png,image/webp';
-      field('個人頭像（公開，選填）', avatar, true).append(element('p', 'JPG、PNG、WebP，最多 5 MB。不選新照片會保留原頭像。', 'small-note'));
+      field('個人頭像', avatar, true).append(element('p', 'JPG、PNG、WebP，最多 5 MB。不選新照片會保留原頭像。', 'small-note'));
       const occupation = createOccupationSelect(saved.occupation || ''); occupation.required=false; occupation.name='occupation'; occupation.options[0].textContent='不填寫';
-      const occupationField = field('職業（選填）', occupation);
+      const occupationField = field('職業', occupation);
       const gender = optionalSelect([['male','男性'],['female','女性']], saved.gender); gender.name='gender';
-      const genderField = field('性別（選填）', gender);
+      const genderField = field('性別', gender);
       const {city, district} = createLocationSelects(saved.city || '', saved.district || ''); city.required=false; district.required=false; city.name='city'; district.name='district';
       city.options[0].textContent='不填寫'; if (district.options[0]) district.options[0].textContent='不填寫';
       city.addEventListener('change', () => { if (district.options[0]) district.options[0].textContent=city.value ? '不填寫' : '請先選擇縣市'; });
-      const regionField = field('所在縣市（選填）', city); field('行政區（選填）', district);
+      const regionField = field('所在縣市', city); field('行政區', district);
       const types = ['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP'];
       const mbti = optionalSelect(types.map(value => [value, value]), saved.mbti); mbti.name='mbti';
-      const mbtiField = field('16 型人格（選填）', mbti);
+      const mbtiField = field('16 型人格', mbti);
       const relationship = optionalSelect([['single','單身'],['complicated','一言難盡'],['taken','非單身']], saved.relationship_status); relationship.name='relationship_status';
-      const relationshipField = field('感情狀態（選填）', relationship);
+      const relationshipField = field('感情狀態', relationship);
       const publication = {};
       function publicToggle(box, control, key) {
         const label = element('label', '', 'legal-check profile-public-toggle');
@@ -5331,7 +5346,7 @@ function appendForumForm(label, buttonText, length, handler) {
       publicToggle(occupationField, occupation, 'occupation'); publicToggle(regionField, city, 'region');
       publicToggle(genderField, gender, 'gender'); publicToggle(mbtiField, mbti, 'mbti'); publicToggle(relationshipField, relationship, 'relationship_status');
       const bio = element('textarea'); bio.name='bio'; bio.rows=3; bio.maxLength=300; bio.value=saved.bio || ''; bio.placeholder='介紹一下自己，最多 300 字';
-      field('個人簡介（公開，選填）', bio, true);
+      field('個人簡介', bio, true);
       const preview = element('div', '', 'identity-tag-preview');
       function updatePreview() {
         preview.replaceChildren(element('p', '你的公開標籤預覽', 'small-note'));
