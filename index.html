@@ -5489,7 +5489,6 @@ async function editProfile(userId, name, profileData) {
   async function openCardsPage(notice = '') {
     const version = ++cardPageVersion;
     const page = openNavPage('cardsNav', '抽卡');
-    if (currentUser && accessLevel < 1) { const box=card('工作身分認證後即可抽卡');box.append(element('p','你仍可閱讀全文與搜尋文章。'),action('前往工作身分認證',openIdentityPage));page.append(box);return; }
     if (!currentUser) {
       const intro = card('認識牙科圈的新朋友'); page.append(intro);
       memberPrompt(intro, '登入並完成會員資料後，即可選擇加入。');
@@ -5499,6 +5498,17 @@ async function editProfile(userId, name, profileData) {
     const loading = card('正在讀取抽卡資料…');
     page.append(loading);
     try {
+      const { data: identityProfile, error: identityError } = await supabaseClient.from('profiles')
+        .select('verification_status').eq('id',userId).maybeSingle();
+      if (version !== cardPageVersion || activeNav !== 'cardsNav' || currentUser?.id !== userId) return;
+      if (identityError) throw identityError;
+      if (identityProfile?.verification_status !== 'approved') {
+        loading.replaceChildren(element('h2','工作身分認證後即可抽卡'),
+          element('p','管理員也需要通過工作身分認證，才能抽卡或被其他會員抽到。','small-note'),
+          action('前往工作身分認證',openIdentityPage));
+        if (accessLevel >= 4) loading.append(action('抽卡檢舉管理',openCardReports));
+        return;
+      }
       const { data, error } = await supabaseClient.rpc('forum_cards', { action_name: 'load' });
       if (error) throw error;
       if (version !== cardPageVersion || activeNav !== 'cardsNav' || currentUser?.id !== userId) return;
