@@ -299,3 +299,5 @@ revoke all on function forum_private.capture_signup_consent() from public,anon,a
 create trigger capture_signup_consent after insert on auth.users for each row execute function forum_private.capture_signup_consent();
 
 grant usage on schema forum_private to anon;
+
+update forum_private.identity_config set storage_region='日本・東京（Supabase 專案區域 ap-northeast-1）' where id=true and storage_region='';
