@@ -1364,6 +1364,26 @@
 .credential-consent>span{display:block;flex:1;min-width:0;font-size:13px;line-height:1.8}
 .legal-inline-link{display:inline;border:0;border-radius:0;padding:0;margin:0;background:none;color:var(--blue);font:inherit;line-height:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .legal-inline-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+body.utility-page-mode .left-col,body.utility-page-mode .right-col{display:none!important}
+body.utility-page-mode .page{width:100%;max-width:1480px;padding-left:32px;padding-right:32px;margin-top:28px}
+body.utility-page-mode .layout{display:block!important;max-width:none}
+body.utility-page-mode .center-col{width:100%;max-width:none}
+body.utility-page-mode #navPage{max-width:1280px;margin:0 auto;font-size:16px}
+.utility-page-heading{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.utility-page-heading h1{margin:0;font-size:28px;line-height:1.4}
+body:not(.utility-page-mode) .utility-page-heading{display:block;margin-bottom:18px}
+body.utility-page-mode .nav-card{padding:24px}
+body.utility-page-mode .dialog-form{gap:16px}
+body.utility-page-mode .dialog-form input:not([type=checkbox]):not([type=file]),body.utility-page-mode .dialog-form select,body.utility-page-mode .dialog-form textarea{font-size:16px;padding:12px 14px}
+body.utility-page-mode .legal-page-body{max-height:none;overflow:visible;max-width:1040px;margin:0 auto;padding:8px 0 40px;line-height:1.95}
+body.utility-page-mode .legal-page-body h3{font-size:21px;margin-top:28px}
+body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
+@media(max-width:650px){
+ body.utility-page-mode .page{padding-left:16px;padding-right:16px;margin-top:18px}
+ .utility-page-heading{gap:14px;margin-bottom:18px}.utility-page-heading h1{font-size:24px}
+ body.utility-page-mode .nav-card{padding:18px}body.utility-page-mode .legal-page-body p{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -1830,7 +1850,7 @@
   signOutBtn.addEventListener('click', signOutAccount);
 
 
-  for(const [id,fn] of [['privacyMenuBtn',()=>openLegal('privacy')],['termsMenuBtn',()=>openLegal('terms')],['identityMenuBtn',openIdentityPage],['adminMenuBtn',()=>openAdminDashboard(accessLevel>=4?'credentials':'posts')],['rightsMenuBtn',openRightsPage]]){
+  for(const [id,fn] of [['privacyMenuBtn',()=>openLegal('privacy',null,true)],['termsMenuBtn',()=>openLegal('terms',null,true)],['identityMenuBtn',openIdentityPage],['adminMenuBtn',()=>openAdminDashboard(accessLevel>=4?'credentials':'posts')],['rightsMenuBtn',openRightsPage]]){
     document.getElementById(id).addEventListener('click',()=>{document.getElementById('siteMenu').open=false;fn();});
   }
   for(const [id,kind] of [['readTermsBtn','terms'],['readPrivacyBtn','privacy']]){
@@ -2153,7 +2173,7 @@ let memberCommentActions = new Set();
     const label=element('label','','legal-check'); const input=element('input'); input.type='checkbox';input.required=true;
     label.append(input,element('span',text));return {label,input};
   }
-  async function openLegal(kind,done=null) {
+  async function openLegal(kind,done=null,asPage=false) {
     let cfg={};
     try { cfg=await identityCall('config'); } catch {}
     const dialog=element('dialog','','site-dialog legal-dialog');
@@ -2199,6 +2219,10 @@ let memberCommentActions = new Set();
     ];
 
     for(const [heading,text] of kind==='terms'?terms:kind==='credential'?credential:kind==='contact'?contactNotice:common) body.append(element('h3',heading),element('p',text));
+    if(asPage){
+      const page=openNavPage(kind==='terms'?'termsNav':'privacyNav',title);
+      body.classList.add('legal-page-body');page.append(body);return;
+    }
     const finish=action(done?'我已閱讀':'關閉',()=>{dialog.close();if(done)done();});
     dialog.append(head,body,finish);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     document.body.append(dialog);dialog.showModal();
@@ -2458,6 +2482,7 @@ function refreshMembership(userId) {
     const changedAccount = membershipUserId !== userId;
     membershipUserId = userId;
     if (changedAccount) {
+      utilityPageTrail=[];
       articlePageContent.replaceChildren();
       if (['identityNav','adminNav','rightsNav'].includes(activeNav)) { navPage.replaceChildren(); showFeed(); }
       if (!userId) leaveArticlePage();
@@ -3946,15 +3971,55 @@ function appendForumForm(label, buttonText, length, handler) {
     dmComposerDispose = null;
   }
 
+
+  const utilityPageIds=new Set(['identityNav','adminNav','rightsNav','privacyNav','termsNav']);
+  let utilityPageTrail=[];
+  function utilitySnapshot(){
+    return {userId:currentUser?.id,activeNav,navNodes:[...navPage.childNodes],
+      homeHidden:homeView.hidden,navHidden:navPage.hidden,articleHidden:articlePage.hidden,
+      title:document.title,scroll:window.scrollY,wide:document.body.classList.contains('utility-page-mode'),dmPairId};
+  }
+  function restoreUtilitySnapshot(view){
+    activeNav=view.activeNav;navPage.replaceChildren(...view.navNodes);
+    homeView.hidden=view.homeHidden;navPage.hidden=view.navHidden;articlePage.hidden=view.articleHidden;
+    document.title=view.title;document.body.classList.toggle('utility-page-mode',view.wide);
+    highlightNavigation(view.activeNav);
+  }
+  function leaveUtilityMode(){
+    const original=utilityPageTrail[0];
+    if(original&&original.userId===currentUser?.id)restoreUtilitySnapshot(original);
+    utilityPageTrail=[];
+    document.body.classList.remove('utility-page-mode');
+  }
+  window.addEventListener('hashchange',()=>{if(utilityPageTrail.length)leaveUtilityMode();},true);
+  function returnUtilityPage(){
+    const previous=utilityPageTrail.pop();
+    if(!previous||previous.userId!==currentUser?.id){utilityPageTrail=[];showFeed();return;}
+    restoreUtilitySnapshot(previous);
+    if(previous.activeNav==='messagesNav'&&!previous.wide)openMessagesPage(previous.dmPairId);
+    window.scrollTo({top:previous.scroll,behavior:'instant'});
+  }
+
   function openNavPage(id, title) {
+    const standalone=utilityPageIds.has(id);
+    if(standalone){
+      if(!document.body.classList.contains('utility-page-mode')||activeNav!==id)utilityPageTrail.push(utilitySnapshot());
+      document.body.classList.add('utility-page-mode');
+    }else leaveUtilityMode();
     disposeDmComposer();
-    leaveArticlePage();
+    if(!standalone)leaveArticlePage();
+    else articlePage.hidden=true;
     activeNav = id;
     homeView.hidden = true;
     navPage.hidden = false;
     const status = element('p', '', 'dialog-message');
     status.setAttribute('role', 'status');
-    navPage.replaceChildren(element('h1', title), status);
+    const heading=element('div','','utility-page-heading');
+    if(standalone)heading.append(action('‹ 返回上一頁',returnUtilityPage));
+    heading.append(element('h1',title));
+    if(standalone)navPage.replaceChildren(heading,status);
+    else navPage.replaceChildren(element('h1',title),status);
+    document.title=title+'｜辣個牙科世界';
     highlightNavigation(id);
     if (window.innerWidth <= 650) navPage.scrollIntoView({ block: 'start' });
     else window.scrollTo({ top: 0 });
@@ -3962,6 +4027,7 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function showFeed(board = '全部', nav = 'homeNav') {
+    leaveUtilityMode();
     disposeDmComposer();
     leaveArticlePage();
     activeNav = nav;
@@ -4118,6 +4184,7 @@ function appendForumForm(label, buttonText, length, handler) {
 
   async function openPost(post, jumpToComments = false, focusCommentId = null, navigate = true) {
     if (!post?.id) return;
+    leaveUtilityMode();
     if (!currentUser) { showAuth('使用 Email 註冊並登入，即可閱讀完整文章與討論。首頁摘要與預覽留言可直接瀏覽。'); return; }
     if (articlePage.hidden) {
       articleReturn = { homeHidden: homeView.hidden, navHidden: navPage.hidden, scroll: window.scrollY, title: document.title };
@@ -5506,7 +5573,6 @@ async function editProfile(userId, name, profileData) {
         loading.replaceChildren(element('h2','工作身分認證後即可抽卡'),
           element('p','管理員也需要通過工作身分認證，才能抽卡或被其他會員抽到。','small-note'),
           action('前往工作身分認證',openIdentityPage));
-        if (accessLevel >= 4) loading.append(action('抽卡檢舉管理',openCardReports));
         return;
       }
       const { data, error } = await supabaseClient.rpc('forum_cards', { action_name: 'load' });
@@ -5845,7 +5911,6 @@ async function editProfile(userId, name, profileData) {
       page.append(settings);
     }
     page.append(status);
-    if (accessLevel >= 4) page.append(action('抽卡檢舉管理',openCardReports));
     const pending = data.cards.filter(pair => !pair.matched_at);
     const friends = data.cards.filter(pair => pair.matched_at);
     const today = card('今天的卡片');
