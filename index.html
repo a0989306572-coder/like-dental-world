@@ -5534,7 +5534,8 @@ async function editProfile(userId, name, profileData) {
       for (const pair of pending.filter(p => !p.current && !received.includes(p))) history.append(renderDrawCard(pair, true));
       page.append(history);
     }
-    const friendList = card('我的卡友');
+    const friendList = element('details', '', 'nav-card nav-details');
+    friendList.append(element('summary', '我的卡友（' + friends.length + '）'));
     if (!friends.length) friendList.append(element('p', '雙方都送出卡友邀請後，會在這裡看到卡友。卡友聊天不需要等級或 VIP。', 'small-note'));
     else for (const pair of friends) friendList.append(renderDrawCard(pair, data.enabled));
     page.append(friendList);
