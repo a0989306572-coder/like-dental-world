@@ -1358,6 +1358,12 @@
 .registration-consent{padding:12px;background:var(--surface-inset);border-radius:10px}.registration-consent[hidden]{display:none}.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.admin-tabs [aria-pressed=true]{background:var(--blue);color:#071525}.identity-document-links{display:flex;gap:14px;flex-wrap:wrap}.identity-notice{padding:18px;border:1px solid var(--line);border-radius:12px;line-height:1.7}.identity-badge{color:#8fc9bd;font-size:13px}
 
 .contact-form textarea{min-height:130px}.contact-file-list{display:grid;gap:7px}.contact-file-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;padding:8px 10px;background:var(--surface-inset);border-radius:8px}.contact-file-row span{overflow-wrap:anywhere;min-width:0}.contact-file-row .btn{flex:0 0 auto;padding:5px 10px}.contact-attachment-links{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.contact-attachment-links p{flex-basis:100%}
+
+.credential-consent{align-items:flex-start!important;gap:10px!important;line-height:1.8!important}
+.credential-consent input[type="checkbox"]{display:block!important;width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px!important;padding:0!important;margin:3px 0 0!important}
+.credential-consent>span{display:block;flex:1;min-width:0;font-size:13px;line-height:1.8}
+.legal-inline-link{display:inline;border:0;border-radius:0;padding:0;margin:0;background:none;color:var(--blue);font:inherit;line-height:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.legal-inline-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -2209,13 +2215,6 @@ let memberCommentActions = new Set();
       summary.append(element('p',accessLevel>=3?'管理人員':({approved:'已認證會員',pending:'工作身分審核中',rejected:'未通過，請補件後再送審',unverified:'已註冊・尚未認證'}[data.status]||'尚未認證')),
         element('p','不提供證件也可以閱讀文章與搜尋。通過審核後才會解鎖發文、留言、抽卡及其他互動。','small-note'));
       page.append(summary);
-      if(!data.account_consent){
-        const box=card('服務條款與隱私權告知');
-        box.append(action('閱讀服務條款',()=>openLegal('terms')),action('閱讀隱私權政策',()=>openLegal('privacy')));
-        const check=consentField('我已閱讀並同意服務條款，並已知悉隱私權告知。');
-        const save=action('確認同意',async()=>{if(!check.input.checked){status.textContent='請先閱讀並勾選確認。';return;}await identityCall('accept',{kind:'account',version:legalVersion()});await openIdentityPage();});
-        box.append(check.label,save);page.append(box);
-      }
       const applications=data.applications||[],pending=applications.find(a=>a.status==='pending');
       for(const app of applications.slice(0,5)){
         const box=card(({pending:'待審核',approved:'已通過',rejected:'未通過',withdrawn:'已撤回'}[app.status])+'・'+cardDate(app.submitted_at));
@@ -2243,14 +2242,27 @@ let memberCommentActions = new Set();
       function inputField(title,max){const label=element('label',title),input=element('input');input.required=true;input.maxLength=max;label.append(input);form.append(label);return input;}
       const realName=inputField('真實姓名（僅供管理員查核，不公開）',80),workplace=inputField('工作單位／機構',160),occupation=inputField('職務／專業身分',60);
       const label=element('label','工作證明圖片（1～3 張，每張最多 5 MB）'),files=element('input');files.type='file';files.accept='image/jpeg,image/png,image/webp';files.multiple=true;files.required=true;label.append(files);
-      const consent=consentField('我已閱讀工作身分證明蒐集告知，同意僅為本次人工審核使用本人資料，並確認已遮蔽不必要個資。');
+      const consent=consentField('我已閱讀工作身分證明蒐集告知，同意僅為本次人工審核使用本人資料，送出資料即代表我已確認上述所有資料皆為我本人所有，並無盜用或偽造。');
+      consent.label.classList.add('credential-consent');
+      consent.input.disabled=true;
+      consent.input.title='請先點開工作身分證明蒐集告知並確認已閱讀';
+      let credentialNoticeRead=false;
+      const noticeLink=action('工作身分證明蒐集告知',()=>openLegal('credential',()=>{
+        if(!fresh()||!form.isConnected)return;
+        credentialNoticeRead=true;consent.input.disabled=false;consent.input.title='';
+      }));
+      noticeLink.className='legal-inline-link';
+      consent.label.querySelector('span').replaceChildren(
+        document.createTextNode('我已閱讀'),noticeLink,
+        document.createTextNode('，同意僅為本次人工審核使用本人資料，送出資料即代表我已確認上述所有資料皆為我本人所有，並無盜用或偽造。')
+      );
       const submit=element('button','送出人工審核','btn btn-primary');submit.type='submit';
-      form.append(label,element('p','請遮蔽身分證字號、住址、生日與不必要編號，不要上傳病患資料。','small-note'),action('閱讀證件蒐集告知',()=>openLegal('credential')),consent.label,submit);
+      form.append(label,element('p','請遮蔽身分證字號、住址、生日與不必要編號，不要上傳病患資料。','small-note'),consent.label,submit);
       page.append(form);
       form.addEventListener('submit',async event=>{
         event.preventDefault();if(submit.disabled||!fresh())return;
         const selected=[...files.files];
-        if(!consent.input.checked||!data.account_consent){status.textContent='請先閱讀並確認一般條款與本次證件蒐集同意。';return;}
+        if(!credentialNoticeRead||!consent.input.checked){status.textContent='請先點開工作身分證明蒐集告知，確認閱讀後再勾選同意。';return;}
         if(selected.length<1||selected.length>3||selected.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5*1024*1024)){status.textContent='請選擇 1～3 張 JPG、PNG 或 WebP 圖片，每張不超過 5 MB。';return;}
         submit.disabled=true;const paths=[];let submitted=false;
         try{
