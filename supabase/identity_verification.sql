@@ -98,6 +98,8 @@ begin
   if char_length(coalesce(btrim(payload->>'body'),'')) not between 5 and 2000 then raise exception '請填寫 5～2000 字的申請內容' using errcode='22023';end if;
   insert into forum_private.privacy_requests(user_id,body) values(me,btrim(payload->>'body'));
   return jsonb_build_object('submitted',true);
+ elsif action_name='my_requests' then
+  return coalesce((select jsonb_agg(to_jsonb(r)-'reviewed_by' order by r.created_at desc) from forum_private.privacy_requests r where r.user_id=me),'[]'::jsonb);
  elsif action_name='privacy_list' then
   if forum_private.access_level()<>4 then raise exception '僅管理員可以操作' using errcode='42501';end if;
   return coalesce((select jsonb_agg(to_jsonb(r)||jsonb_build_object('display_name',p.display_name) order by r.created_at desc)
