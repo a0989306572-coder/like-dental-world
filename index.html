@@ -1412,6 +1412,23 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
 @media(max-width:650px){.identity-fields-grid{grid-template-columns:1fr;gap:18px}.identity-field-wide{grid-column:auto}.identity-page-content{gap:18px}.identity-section>h2{font-size:21px}.profile-info-tag{font-size:13px;padding:5px 10px}}
 
 .identity-required-mark { color: #ff737b; }
+.profile-overview-identity h2{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0}
+.profile-overview-top>.member-profile-avatar{display:block;justify-self:start;padding:0;line-height:0}
+.profile-info-tag.tag-gender{gap:6px}
+.profile-gender-symbol{display:inline-grid;place-items:center;width:1em;height:1em;line-height:1;font-family:Arial,sans-serif;font-size:16px}
+.profile-status-badge{display:inline-flex;align-items:center;gap:5px;flex:none;padding:3px 7px;border-radius:4px;font-size:11px;line-height:1.25;font-weight:700;white-space:nowrap}
+.profile-status-icon{font-size:13px;line-height:1}
+.profile-status-badge.is-visitor{color:#b0bacb;background:#273040;border:1px solid #465267}
+.profile-status-badge.is-unverified{color:#f0d4a8;background:#3b3024;border:1px dashed #a78354}
+.profile-status-badge.is-verified{color:#e0fff5;background:linear-gradient(140deg,#226857,#18443d);border:1px solid #72cbb2;box-shadow:0 0 9px #63c6ab30}
+@media(max-width:650px){
+ .profile-overview-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px}
+ .profile-overview.has-account-menu .profile-overview-top{padding-right:0}
+ .profile-overview.has-account-menu .profile-overview-identity h2{padding-right:42px}
+ .profile-overview-identity{display:contents}
+ .profile-overview-identity h2{margin:0}
+ .profile-overview-identity>.profile-info-tags,.profile-overview-identity>.profile-bio{grid-column:1/-1;margin:0}
+}
 </style>
 </head>
 <body>
@@ -4988,12 +5005,22 @@ function appendForumForm(label, buttonText, length, handler) {
         const publicTags = profileInfoTags();
         identity.append(publicTags);
         supabaseClient.rpc('forum_profile_tags',{member_id:userId}).then(({data:tags,error:tagError})=>{
-          if(!tagError&&isCurrent()&&publicTags.isConnected) publicTags.replaceWith(profileInfoTags(data,tags||{}));
+          if (tagError || !isCurrent() || !publicTags.isConnected) return;
+          publicTags.replaceWith(profileInfoTags(data, tags || {}));
+          const levels = {visitor:['·','訪客'], unverified:['◇','未認證'], verified:['✓','已認證']};
+          const level = tags?.identity_level;
+          if (!Object.hasOwn(levels, level)) return;
+          const [symbol, label] = levels[level];
+          const badge = element('span', '', 'profile-status-badge is-' + level);
+          const icon = element('span', symbol, 'profile-status-icon');
+          icon.setAttribute('aria-hidden', 'true');
+          badge.append(icon, element('span', label));
+          heading.append(badge);
         }).catch(()=>{});
         if (data.bio) identity.append(element('p', data.bio, 'profile-bio'));
         top.append(memberProfileLink(userId, data.display_name, data.avatar_url, true), identity);
         overview.append(top, profileLevelSummary(data));
-        if(own) overview.append(element('p',accessLevel>=3?'管理人員':accessLevel>=1?'✓ 工作身分已認證':'已註冊・工作身分尚未認證','identity-badge'),action('個人檔案',openIdentityPage));
+        if (own) overview.append(action('個人檔案', openIdentityPage));
         ranks.replaceChildren(profileRankGallery(data));
         ranks.hidden = false;
         if (!own) overview.append(socialFollowButton('user', userId));
@@ -5289,7 +5316,14 @@ function appendForumForm(label, buttonText, length, handler) {
     function add(text, kind) { if (text) tags.append(element('span', text, 'profile-info-tag tag-' + kind)); }
     if (profile.occupation && publicInfo.occupation !== false) add('🦷 ' + profile.occupation, 'occupation');
     if (profile.city && publicInfo.region !== false) add('📍 ' + [profile.city, profile.district].filter(Boolean).join('・'), 'region');
-    if (publicInfo.gender) add({male:'♂ 男性',female:'♀ 女性'}[publicInfo.gender], 'gender');
+    if (publicInfo.gender === 'male' || publicInfo.gender === 'female') {
+      const male = publicInfo.gender === 'male';
+      const tag = element('span', '', 'profile-info-tag tag-gender');
+      const symbol = element('span', male ? '♂︎' : '♀︎', 'profile-gender-symbol');
+      symbol.setAttribute('aria-hidden', 'true');
+      tag.append(symbol, element('span', male ? '男性' : '女性'));
+      tags.append(tag);
+    }
     if (publicInfo.mbti) add('🧩 ' + publicInfo.mbti, 'mbti');
     if (publicInfo.relationship_status) add({single:'🌱 單身',complicated:'☁️ 一言難盡',taken:'💞 非單身'}[publicInfo.relationship_status], 'relationship');
     tags.hidden = !tags.childElementCount;
