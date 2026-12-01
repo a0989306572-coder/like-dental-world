@@ -1356,6 +1356,8 @@
 .header-site-options button{display:block;width:100%;text-align:left;color:var(--text);border:0;background:transparent;padding:12px;cursor:pointer;border-radius:8px}.header-site-options button[hidden]{display:none}.header-site-options button:hover{background:var(--surface-inset)}
 .legal-check{display:flex!important;align-items:flex-start;gap:10px;font-size:13px;line-height:1.7;margin:12px 0}.legal-check input{width:18px!important;height:18px;flex:0 0 18px;margin-top:3px}.legal-dialog{width:min(760px,calc(100vw - 28px));padding:22px}.legal-body{max-height:65vh;overflow:auto;line-height:1.85;padding:0 8px}.legal-body h3{font-size:17px;margin-top:24px}.legal-body p{font-size:14px;color:var(--muted)}
 .registration-consent{padding:12px;background:var(--surface-inset);border-radius:10px}.registration-consent[hidden]{display:none}.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.admin-tabs [aria-pressed=true]{background:var(--blue);color:#071525}.identity-document-links{display:flex;gap:14px;flex-wrap:wrap}.identity-notice{padding:18px;border:1px solid var(--line);border-radius:12px;line-height:1.7}.identity-badge{color:#8fc9bd;font-size:13px}
+
+.contact-form textarea{min-height:130px}.contact-file-list{display:grid;gap:7px}.contact-file-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;padding:8px 10px;background:var(--surface-inset);border-radius:8px}.contact-file-row span{overflow-wrap:anywhere;min-width:0}.contact-file-row .btn{flex:0 0 auto;padding:5px 10px}.contact-attachment-links{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.contact-attachment-links p{flex-basis:100%}
 </style>
 </head>
 <body>
@@ -1370,7 +1372,7 @@
         <button class="btn btn-primary" id="loginBtn">登入／註冊</button>
         <details class="header-site-menu" id="siteMenu"><summary aria-label="網站與會員選單">▾</summary><div class="header-site-options">
           <button type="button" id="identityMenuBtn">工作身分認證</button><button type="button" id="adminMenuBtn" hidden>管理員後台</button>
-          <button type="button" id="privacyMenuBtn">隱私權政策</button><button type="button" id="termsMenuBtn">服務條款</button><button type="button" id="rightsMenuBtn">個資與帳號申請</button>
+          <button type="button" id="privacyMenuBtn">隱私權政策</button><button type="button" id="termsMenuBtn">服務條款</button><button type="button" id="rightsMenuBtn">聯繫我們</button>
         </div></details>
       </div>
     </nav>
@@ -2149,19 +2151,19 @@ let memberCommentActions = new Set();
     let cfg={};
     try { cfg=await identityCall('config'); } catch {}
     const dialog=element('dialog','','site-dialog legal-dialog');
-    const title=kind==='terms'?'服務條款':kind==='credential'?'工作身分證明蒐集告知暨同意':'隱私權政策';
+    const title=kind==='terms'?'服務條款':kind==='credential'?'工作身分證明蒐集告知暨同意':kind==='contact'?'聯繫我們個人資料蒐集告知':'隱私權政策';
     const head=element('div','','dialog-head'); const close=action('關閉',()=>dialog.close());
     head.append(element('h2',title),close);
     const body=element('div','','legal-body');body.tabIndex=0;
     const operator=cfg.operator_name || '辣個牙科世界 Goddenworld 營運團隊（實際營運者資料尚待補齊，證件上傳不開放）';
-    const contact=cfg.contact_email || '請登入後由右上角選單「個資與帳號申請」聯絡站方';
+    const contact=cfg.contact_email || '請登入後由右上角選單「聯繫我們」聯絡站方';
     const region=cfg.storage_region || '尚待站方確認；確認前不開放證件蒐集';
     const common=[
       ['適用範圍與版本','本服務為牙科產業交流平台。版本 '+legalVersion()+'，生效日 2026 年 12 月 1 日。營運者：'+operator+'；個資聯絡方式：'+contact+'。'],
       ['蒐集目的與資料','用於帳號管理、產業工作身分查核、社群互動、配對、申訴及防止冒用。一般註冊使用 Email、登入驗證資訊；個人資料包括暱稱、頭像、職業、所在地與簡介；抽卡使用性別與感情狀態。工作身分審核另使用真實姓名、工作單位、職務與您選擇提供的證照或在職證明圖片。不要求身分證、醫療紀錄、病患資料或完整身分證字號。'],
       ['利用範圍與對象','公開暱稱、頭像與您發表的內容可供其他使用者瀏覽；全文須登入。真實姓名、工作證明與審核內容不公開，限本人與受授權管理員為審核及申訴處理所需查看。性別與感情狀態只供抽卡資格判定。服務託管及儲存使用 GitHub Pages 與 Supabase，資料儲存地區：'+region+'。不將證件用於廣告、出售、公開展示或訓練 AI。依法令或有權機關要求提供時，僅限必要範圍。'],
       ['保存期間與刪除','帳號與同意紀錄保存於帳號使用及爭議處理必要期間。證件附件於審核完成或撤回時安排刪除；如刪除失敗，後台提供再次刪除功能。尚未送審的附件可由本人刪除。審核結果、審核時間及必要申請紀錄保留至帳號停止及必要爭議處理結束；撤回後停止以認證資格提供進階功能。備份與服務商留存依其實際備份週期清除，站方不得另作其他用途。'],
-      ['您的權利與不提供的影響','您可請求查詢、閱覽、複製、補充更正、停止蒐集處理利用及刪除，並可撤回證件審核同意。請透過 '+contact+' 或「個資與帳號申請」提出，站方依法定期限處理；為防冒用，得要求合理核驗。您可自由選擇不提供證件，仍可註冊、閱讀完整文章與搜尋；發文、留言、抽卡及其他互動功能限通過認證者使用。不提供 Email 則僅能瀏覽首頁及預覽留言。'],
+      ['您的權利與不提供的影響','您可請求查詢、閱覽、複製、補充更正、停止蒐集處理利用及刪除，並可撤回證件審核同意。請透過 '+contact+' 或「聯繫我們」提出，站方依法定期限處理；為防冒用，得要求合理核驗。您可自由選擇不提供證件，仍可註冊、閱讀完整文章與搜尋；發文、留言、抽卡及其他互動功能限通過認證者使用。不提供 Email 則僅能瀏覽首頁及預覽留言。'],
       ['保護措施與網站儲存','證件使用私人儲存區、帳號權限檢查及短效簽署連結。請遮蔽出生日期、住址、身分證字號、無關證照號碼及其他人的資料，只保留姓名、職務、機構與可供查核的資訊。瀏覽器會保存必要登入狀態、搜尋紀錄與本機草稿；可由瀏覽器清除，清除可能導致登出或草稿遺失。無系統能保證絕對安全，發生事故時站方將依法調查與通知。'],
       ['更新與聯絡','目的或重要內容變動會公告；超出原同意範圍的蒐集或利用須另行告知並取得必要同意。條款更新不代表您放棄法定個資權利。']
     ];
@@ -2182,7 +2184,15 @@ let memberCommentActions = new Set();
       ['可拒絕與撤回','不提供文件仍可註冊、閱讀完整文章與搜尋，但無法發文、留言或抽卡。可由認證頁撤回並申請停止使用、刪除或更正，亦可經 '+contact+' 或站內個資申請行使法定權利。'],
       ['同意範圍','勾選並送出只表示同意本次工作身分查核所必要的蒐集、處理及利用，不包括行銷、公開真實姓名或其他目的。若有疑問請先聯絡，不必上傳。']
     ];
-    for(const [heading,text] of kind==='terms'?terms:kind==='credential'?credential:common) body.append(element('h3',heading),element('p',text));
+
+    const contactNotice=[
+      ['蒐集者與聯絡','蒐集者：'+operator+'。聯絡方式：'+contact+'。版本 '+legalVersion()+'。'],
+      ['目的與資料類別','為回覆問題、處理建議、申訴及個資／帳號申請，蒐集帳號識別、電子信箱、主旨、訊息內容、自願提供的附件及同意時間與版本。附件不是必填，請勿上傳無關身分證件、完整身分證字號或病患資料。'],
+      ['利用範圍與保存','資料不公開，限本人、受授權管理員與提供必要託管儲存的服務商於聯繫處理範圍使用。採用 Supabase 私人儲存，地區：'+region+'。保存至聯繫事項處理完成及必要爭議處理期間結束，之後刪除或去識別化，不另作廣告、出售或其他目的利用。'],
+      ['選擇與權利','可自由選擇是否提供附件；不提供 Email、主旨、必要訊息或不同意本次蒐集，無法提交本表單，不影響原有會員瀏覽權限。可經「聯繫我們」或上述聯絡方式請求查詢、閱覽、複製、更正、停止利用或刪除。填入信箱不代表已核驗所有權，敏感帳號變更仍須另行合理核驗。']
+    ];
+
+    for(const [heading,text] of kind==='terms'?terms:kind==='credential'?credential:kind==='contact'?contactNotice:common) body.append(element('h3',heading),element('p',text));
     const finish=action(done?'我已閱讀':'關閉',()=>{dialog.close();if(done)done();});
     dialog.append(head,body,finish);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     document.body.append(dialog);dialog.showModal();
@@ -2255,20 +2265,81 @@ let memberCommentActions = new Set();
     }catch(error){if(fresh())status.textContent=error.message||'認證服務暫時無法使用。';}
   }
 
+
   async function openRightsPage(){
-    if(!currentUser){showAuth('請登入後提出個資或帳號申請，方便確認申請人身分。');return;}
+    if(!currentUser){showAuth('請登入後使用「聯繫我們」，方便安全提交附件及查看處理結果。');return;}
     if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
-    const page=openNavPage('rightsNav','個資與帳號申請'),status=page.querySelector('[role="status"]');
-    const ownerId=currentUser.id;
-    page.append(element('p','可提出閱覽、複製、更正、停止利用、撤回認證、刪除資料／帳號或申訴。請勿在此附上身分證字號或證件照片；管理員會依需要核驗並處理。'));
-    const form=element('form','','nav-card dialog-form'),label=element('label','申請內容'),input=element('textarea');input.required=true;input.minLength=5;input.maxLength=2000;label.append(input);
-    const send=element('button','送出申請','btn btn-primary');form.append(label,send);page.append(form);
-    form.addEventListener('submit',async e=>{e.preventDefault();send.disabled=true;try{await identityCall('privacy_request',{body:input.value.trim()});if(currentUser?.id!==ownerId)return; await openRightsPage();navPage.querySelector('[role="status"]').textContent='申請已送交管理員，可回到本頁查看處理結果。';input.value='';}catch(e){status.textContent=e.message;}finally{send.disabled=false;}});
-    try {
-      const requests=await identityCall('my_requests');
-      if(currentUser?.id!==ownerId||activeNav!=='rightsNav')return;
-      for(const r of requests){const box=card(r.resolved?'申請已處理':'申請待處理');box.append(element('p',r.body),element('p',cardDate(r.created_at),'small-note'));if(r.review_note)box.append(element('p','處理結果：'+r.review_note));page.append(box);}
-    }catch(e){status.textContent='申請紀錄暫時無法載入。';}
+    const page=openNavPage('rightsNav','聯繫我們'),status=page.querySelector('[role="status"]'),ownerId=currentUser.id;
+    const form=element('form','','nav-card dialog-form contact-form'),requestId=crypto.randomUUID();
+    const fresh=()=>currentUser?.id===ownerId&&activeNav==='rightsNav'&&page.contains(form);
+    let busy=false,submitted=false,attachments=[];
+    function field(title,type,max){const label=element('label',title),input=element(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.required=true;input.maxLength=max;label.append(input);form.append(label);return input;}
+    const email=field('電子信箱','email',254);email.autocomplete='email';email.value=currentUser.email||'';
+    const subject=field('主旨','text',160);subject.placeholder='請簡短說明聯繫事項';
+    const body=field('訊息內容','textarea',2000);body.rows=5;body.minLength=5;
+    const fileLabel=element('label','附件（選填，最多 3 個，每個 5 MB）'),fileInput=element('input'),fileList=element('div','','contact-file-list');
+    fileInput.type='file';fileInput.multiple=true;fileInput.accept='image/jpeg,image/png,image/webp,application/pdf';fileLabel.append(fileInput);fileList.setAttribute('aria-live','polite');
+    const consent=consentField('我已閱讀「聯繫我們個人資料蒐集告知」，同意為處理本次聯繫，蒐集及使用我的電子信箱、主旨、訊息與自願提供的附件。');
+    const send=element('button','提交','btn btn-primary');send.type='submit';const receipt=element('p','','small-note');
+    function paintFiles(){
+      fileList.replaceChildren();
+      for(const item of attachments){const row=element('div','','contact-file-row');
+        row.append(element('span',item.file.name+'・'+(item.file.size/1024/1024).toFixed(2)+' MB'),action('移除',async()=>{
+          if(busy||submitted)return;if(item.uploaded)await supabaseClient.storage.from('contact-attachments').remove([item.path]);
+          attachments=attachments.filter(x=>x!==item);fileInput.value='';paintFiles();
+        }));fileList.append(row);}
+    }
+    fileInput.addEventListener('change',async()=>{
+      const files=[...fileInput.files];
+      if(files.length>3||files.some(f=>!['image/jpeg','image/png','image/webp','application/pdf'].includes(f.type)||f.size>5*1024*1024)){
+        status.textContent='附件支援 JPG、PNG、WebP、PDF，最多 3 個、每個 5 MB。';fileInput.value='';return;}
+      const old=attachments.filter(x=>x.uploaded).map(x=>x.path);
+      attachments=files.map(file=>({file,path:ownerId+'/'+requestId+'/'+crypto.randomUUID()+'.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[file.type]),uploaded:false}));
+      paintFiles();if(old.length)await supabaseClient.storage.from('contact-attachments').remove(old);
+    });
+    form.append(fileLabel,fileList,element('p','附件不公開，僅提交者與管理員可查看。請勿附上無關證件、身分證字號或病患資料。','small-note'),action('閱讀聯繫我們個人資料蒐集告知',()=>openLegal('contact')),consent.label,send,receipt);
+    page.append(element('p','歡迎提供問題、建議，或提出聯繫我們。提交後可在下方查看處理結果。','small-note'),form);
+    const history=card('我的聯繫紀錄');page.append(history);
+    async function loadHistory(){
+      try{
+        const requests=await identityCall('my_requests');if(!fresh())return null;
+        history.replaceChildren(element('h2','我的聯繫紀錄'));
+        if(!requests.length)history.append(element('p','目前沒有聯繫紀錄。','small-note'));
+        for(const r of requests){
+          const box=element('details','','nav-card nav-details');
+          box.append(element('summary',(r.subject||'舊版申請')+'・'+(r.resolved?'已處理':'待處理')),element('p',r.email?'聯絡信箱：'+r.email:'','small-note'),element('p',r.body),element('p',cardDate(r.created_at),'small-note'));
+          if(r.attachment_paths?.length)box.append(action('查看附件（'+r.attachment_paths.length+'）',()=>showContactAttachments(box,r.attachment_paths)));
+          if(r.review_note)box.append(element('p','處理結果：'+r.review_note));history.append(box);
+        }
+        history.append(action('重新讀取紀錄',loadHistory));return requests;
+      }catch{if(fresh())status.textContent='聯繫紀錄暫時無法載入，可稍後重試。';return null;}
+    }
+    function finishSubmission(){
+      submitted=true;form.querySelectorAll('input,textarea,button').forEach(n=>n.disabled=true);
+      receipt.textContent='已提交，管理員會在後台收到，可在下方紀錄查看處理結果。';status.textContent='聯繫內容已提交。';form.append(action('新增一則聯繫',openRightsPage));
+    }
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(busy||submitted||!fresh())return;
+      if(!consent.input.checked){status.textContent='請先閱讀並勾選個人資料蒐集同意。';return;}
+      busy=true;form.querySelectorAll('input,textarea,button').forEach(n=>n.disabled=true);status.textContent='正在上傳附件並提交…';
+      try{
+        for(const item of attachments){if(!fresh())throw Error('登入狀態已改變');if(!item.uploaded){const{error}=await supabaseClient.storage.from('contact-attachments').upload(item.path,item.file,{contentType:item.file.type,upsert:false});if(error){const check=await supabaseClient.storage.from('contact-attachments').createSignedUrl(item.path,60);if(check.error||!check.data?.signedUrl)throw error;}item.uploaded=true;}}
+        const{error}=await supabaseClient.rpc('forum_contact',{action_name:'submit',payload:{request_id:requestId,email:email.value.trim(),subject:subject.value.trim(),body:body.value.trim(),paths:attachments.map(x=>x.path),consent:true,version:legalVersion()}});
+        if(error)throw error;if(!fresh())return;finishSubmission();await loadHistory();
+      }catch(error){
+        if(!fresh())return;const requests=await loadHistory();
+        if(requests?.some(r=>r.id===requestId))finishSubmission();
+        else status.textContent='尚未確認提交成功：'+(error.message||'連線失敗')+'。內容與附件已保留，可重試或先查看紀錄。';
+      }finally{busy=false;if(fresh()&&!submitted)form.querySelectorAll('input,textarea,button').forEach(n=>n.disabled=false);}
+    });
+    await loadHistory();
+  }
+  async function showContactAttachments(container,paths){
+    const owner=currentUser?.id,{data,error}=await supabaseClient.storage.from('contact-attachments').createSignedUrls(paths,60);
+    if(error)throw error;if(currentUser?.id!==owner||!container.isConnected)return;
+    container.querySelector('.contact-attachment-links')?.remove();const links=element('div','','contact-attachment-links');
+    for(const[i,item]of data.entries()){if(!item.signedUrl)continue;const link=element('a','附件 '+(i+1));link.href=item.signedUrl;link.target='_blank';link.rel='noopener noreferrer';links.append(link);}
+    links.append(element('p','私人連結 60 秒後失效，可再次按「查看附件」產生新連結。','small-note'));container.append(links);
   }
   async function reportComment(commentId) {
     const reason=prompt('請說明檢舉原因（5～1000 字）。');if(reason===null)return;
@@ -2279,7 +2350,7 @@ let memberCommentActions = new Set();
     if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
     const page=openNavPage('adminNav','管理員後台'),status=page.querySelector('[role="status"]'),userId=currentUser?.id;
     const tabs=element('div','','admin-tabs');
-    for(const [key,title] of [['credentials','證件審核'],['posts','文章檢舉'],['comments','留言檢舉'],['cards','感情狀態檢舉'],['settings','營運與個資設定'],['requests','個資與帳號申請']]){
+    for(const [key,title] of [['credentials','證件審核'],['posts','文章檢舉'],['comments','留言檢舉'],['cards','感情狀態檢舉'],['settings','營運與個資設定'],['requests','聯繫我們']]){
       if(accessLevel<4&&['credentials','cards','settings','requests'].includes(key))continue;
       const button=action(title,()=>openAdminDashboard(key));button.setAttribute('aria-pressed',String(tab===key));tabs.append(button);
     }page.append(tabs);const fresh=()=>currentUser?.id===userId&&activeNav==='adminNav'&&page.contains(tabs);
@@ -2325,9 +2396,10 @@ let memberCommentActions = new Set();
 
       }else if(tab==='requests'){
         const requests=await identityCall('privacy_list');if(!fresh())return;
-        if(!requests.length)page.append(element('p','目前沒有個資申請。'));
-        for(const request of requests){const box=card(request.display_name+'・'+(request.resolved?'已處理':'待處理'));
-          box.append(element('p',request.body),element('p',cardDate(request.created_at),'small-note'));
+        if(!requests.length)page.append(element('p','目前沒有聯繫訊息。'));
+        for(const request of requests){const box=card((request.subject||'聯繫申請')+'・'+(request.resolved?'已處理':'待處理'));
+          box.append(element('p',request.display_name+'／聯絡信箱：'+(request.email||'舊版申請未填寫'),'small-note'),element('p',request.body),element('p',cardDate(request.created_at),'small-note'));
+          if(request.attachment_paths?.length)box.append(action('查看附件（'+request.attachment_paths.length+'）',()=>showContactAttachments(box,request.attachment_paths)));
           if(request.review_note)box.append(element('p','處理紀錄：'+request.review_note));
           if(!request.resolved)box.append(action('登記處理結果',async()=>{const note=prompt('請確認已實際完成申請事項，再填寫處理結果（此按鈕只登記結果，不會自動刪除帳號或資料）。');if(note===null)return;await identityCall('privacy_resolve',{id:request.id,note});await openAdminDashboard(tab);}));
           page.append(box);}
