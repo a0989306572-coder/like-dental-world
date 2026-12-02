@@ -2528,7 +2528,7 @@ let memberCommentActions = new Set();
         for(const[key,title]of[['operator_name','實際營運者全名'],['contact_email','個資聯絡 Email'],['storage_region','Supabase 實際儲存地區／國家（請向專案設定確認）']]){const label=element('label',title),input=element('input');input.required=true;input.value=cfg[key]||'';if(key==='contact_email')input.type='email';label.append(input);inputs[key]=input;form.append(label);}
         const enabled=consentField('已確認告知內容及資料儲存地區，開放自願證件送審');enabled.input.required=false;enabled.input.checked=cfg.uploads_enabled;
         const save=element('button','儲存設定','btn btn-primary');form.append(enabled.label,save);
-        form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await identityCall('save_config',{...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()])),uploads_enabled:enabled.input.checked});status.textContent='設定已儲存。';}catch(e){status.textContent=e.message;}finally{save.disabled=false;}});
+        form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{await identityCall('save_config',{...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()])),uploads_enabled:enabled.input.checked});if(fresh()&&page.contains(form))returnUtilityPage();}catch(e){status.textContent=e.message;}finally{save.disabled=false;}});
         page.append(form,element('p','填入真實且可用的聯絡資料後再開放證件蒐集；若個資用途變更，應另行告知與取得必要同意。','small-note'));
       }
     }catch(e){if(fresh())status.textContent=e.message||'無法載入後台。';}
@@ -2806,7 +2806,9 @@ function refreshMembership(userId) {
     if (history.state?.forumWriter) history.back();
     else if (await askWriterLeave()) finishWriterPage();
   });
-  document.getElementById('writerSaveDraft').addEventListener('click', saveWriterDraft);
+  document.getElementById('writerSaveDraft').addEventListener('click', async () => {
+    if (await saveWriterDraft() && writerIsOpen() && !writerHasChanges()) finishWriterPage();
+  });
 
   // Guard sidebar/account navigation before their existing handlers run.
   document.addEventListener('click', async event => {
@@ -3821,8 +3823,10 @@ async function loadMemberPosts() {
     let draftCleared = true;
     try { await clearPublishedDraft(userId, post?.id); } catch { draftCleared = false; }
     writerSaving = false;
+    const returnToArticle = post && writerReturn?.articleHidden === false && articlePagePost?.id === post.id;
     finishWriterPage();
-    showFeed();
+    if (!post) showFeed();
+    if (returnToArticle) void openPost(post, false, null, false);
     feedMessage.textContent = (post ? '文章已更新。' : '文章已發表。') + (draftCleared ? '' : ' 瀏覽器草稿未能清除，請勿重複發表。');
     try { await loadMemberPosts(); }
     catch { feedMessage.textContent += ' 請重新整理以載入文章。'; }
@@ -3897,6 +3901,7 @@ function appendForumForm(label, buttonText, length, handler) {
       role.add(new Option(label, value));
     }
     roleLabel.append(role);
+    const editorVersion = forumViewVersion;
     const submit = element('button', '儲存權限', 'btn btn-primary');
     form.append(emailLabel, roleLabel, submit);
     forumContent.append(form);
@@ -3907,8 +3912,7 @@ function appendForumForm(label, buttonText, length, handler) {
       try {
         const { error } = await supabaseClient.rpc('forum_set_member_access', { member_email: email.value, new_access: role.value });
         if (error) throw error;
-        forumMessage.textContent = '會員權限已更新。';
-        form.reset();
+        if (forumDialog.open && forumViewVersion === editorVersion) forumDialog.close();
       } catch (error) {
         forumMessage.textContent = error.code === 'P0002' ? '找不到已驗證的會員。' : '無法更新這個帳號的權限。';
       } finally { submit.disabled = false; }
@@ -3918,6 +3922,7 @@ function appendForumForm(label, buttonText, length, handler) {
   document.getElementById('boardAdminBtn').addEventListener('click', async () => {
     if (accessLevel !== 4) return;
     showForum('編輯探索看板');
+    const editorVersion = forumViewVersion;
     const form = element('form', '', 'dialog-form');
     const boardField = element('label', '選擇看板');
     const boardSelect = element('select', '');
@@ -3979,6 +3984,7 @@ function appendForumForm(label, buttonText, length, handler) {
         const success = operation === 'delete' ? '看板已刪除。' : key ? '看板名稱已更新。' : '看板已新增。';
         forumMessage.textContent = data.length ? success : '看板已被其他人修改，請確認目前資料。';
         await loadMemberPosts();
+        if (data.length && operation !== 'delete' && forumDialog.open && forumViewVersion === editorVersion) forumDialog.close();
       } catch (error) {
         forumMessage.textContent = error.code === '23505' ? '這個名稱已被其他看板使用。'
           : error.code === '23514' ? '請使用 1 到 40 個字，且避開保留名稱。' : '無法確認更新結果，請重新整理後查看。';
@@ -4977,6 +4983,7 @@ function appendForumForm(label, buttonText, length, handler) {
     const page = openNavPage('profileNav', '個人');
     const overview = card();
     overview.classList.add('profile-overview');
+    if (userId) overview.dataset.profileUser = userId;
     page.append(overview);
     if (!userId) {
       memberPrompt(overview, '登入後查看我的文章、追蹤、收藏、卡友與成就。');
@@ -5425,7 +5432,15 @@ function appendForumForm(label, buttonText, length, handler) {
           if (!fresh()) return;
           Object.assign(saved,payload); profileCompleted=Boolean(data?.profile_completed);
           rememberAccountAvatar(userId,saved); avatar.value=''; pendingAvatar=null;
-          status.textContent='基本資料已儲存，之後可隨時回來補充。'; updatePreview();
+          const previous = utilityPageTrail.at(-1);
+          returnUtilityPage();
+          if (previous?.userId !== userId || navPage.hidden) return;
+          if (activeNav === 'profileNav' && navPage.querySelector('.profile-overview')?.dataset.profileUser === userId) {
+            const selectedTab = navPage.querySelector('.profile-tab[aria-selected="true"]')?.id.split('-').at(-1);
+            void openProfilePage(userId, selectedTab);
+          } else if (activeNav === 'cardsNav') {
+            void openCardsPage('基本資料已更新。');
+          }
         } catch (error) {
           if (fresh()) status.textContent=error.code==='23505' ? '這個暱稱已有人使用，請換一個。' : error.message || '儲存失敗，請稍後再試。';
         } finally { save.disabled=false; }
