@@ -5803,6 +5803,13 @@ function appendForumForm(label, buttonText, length, handler) {
     }
     const controls = element('div', '', 'draw-friend-actions');
     controls.append(action('傳送私訊', () => openMessagesPage(pair.id)),
+      action('邀請私訊', async () => {
+        if (!confirm('確定送出私訊邀請？對方會在通知頁收到提醒。')) return;
+        const {data,error} = await supabaseClient.rpc('forum_invite_card_chat',{target_pair:pair.id});
+        if (error) throw error;
+        const status = navPage.querySelector('[role="status"]');
+        if (activeNav === 'cardsNav' && status) status.textContent = data ? '已送出私訊邀請。' : '你已向這位卡友送過私訊邀請。';
+      }),
       action('回報爽約', async () => {
         if (!confirm('確定送出爽約回報？對方會收到通知，每段卡友關係只能回報一次。')) return;
         const {data,error} = await supabaseClient.rpc('forum_report_card_no_show',{target_pair:pair.id});
@@ -6639,6 +6646,7 @@ function appendForumForm(label, buttonText, length, handler) {
         const name = actor?.display_name || '匿名會員';
         const events = {
           card_invite: {label:'卡友邀請', text:'送出卡友邀請', icon:'＋', open:openCardsPage},
+          chat_invite: {label:'私訊邀請', text:'邀請你開始私訊', icon:'✉', open:()=>openMessagesPage()},
           chat_open: {label:'私訊已開通', text:'和你成為卡友，可以開始私訊', icon:'✉', open:()=>openMessagesPage()},
           announcement: {label:'置頂公告', text:'發布了置頂公告', icon:'📌'},
           card_no_show: {label:'收到爽約回報', text:'回報了一次爽約', icon:'!'},
