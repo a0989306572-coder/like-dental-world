@@ -1426,11 +1426,11 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
     background-image: linear-gradient(112deg, transparent 35%, #b4ffe553 50%, transparent 65%), linear-gradient(140deg, #226857, #18443d);
     background-size: 250% 100%, 100% 100%;
     background-position: 100% 0, 0 0;
-    animation: verified-badge-shine 1.25s ease-out both;
+    animation: verified-badge-shine 3s ease-out infinite;
   }
   @keyframes verified-badge-shine {
     from { background-position: 100% 0, 0 0; }
-    to { background-position: 0 0, 0 0; }
+    42%, 100% { background-position: 0 0, 0 0; }
   }
 }
 
