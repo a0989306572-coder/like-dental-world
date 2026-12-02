@@ -5332,7 +5332,7 @@ function appendForumForm(label, buttonText, length, handler) {
 
   async function renderBasicIdentitySection(section, userId, fresh) {
     section.replaceChildren(element('h2', '基本資料'),
-      element('p', '先分享你願意提供的部分。暱稱會公開顯示，註冊信箱由系統帶入且不公開。其他欄位可日後再補。', 'identity-section-note'));
+      element('p', '基本資料可分次儲存。填完所有欄位（含頭像、行政區、16 型人格及簡介）後，個人主頁才會顯示「未認證」或「已認證」徽章。暱稱公開，註冊信箱由系統帶入且不公開。', 'identity-section-note'));
     const loading = element('p', '正在讀取基本資料…', 'small-note'); section.append(loading);
     try {
       const {data: saved, error} = await supabaseClient.rpc('forum_profile_details', {action_name:'load'});
