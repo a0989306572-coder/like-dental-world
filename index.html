@@ -1421,6 +1421,19 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
 .profile-status-badge.is-visitor{color:#b0bacb;background:#273040;border:1px solid #465267}
 .profile-status-badge.is-unverified{color:#f0d4a8;background:#3b3024;border:1px dashed #a78354}
 .profile-status-badge.is-verified{color:#e0fff5;background:linear-gradient(140deg,#226857,#18443d);border:1px solid #72cbb2;box-shadow:0 0 9px #63c6ab30}
+@media (prefers-reduced-motion: no-preference) {
+  .profile-status-badge.is-verified {
+    background-image: linear-gradient(112deg, transparent 35%, #b4ffe553 50%, transparent 65%), linear-gradient(140deg, #226857, #18443d);
+    background-size: 250% 100%, 100% 100%;
+    background-position: 100% 0, 0 0;
+    animation: verified-badge-shine 1.25s ease-out both;
+  }
+  @keyframes verified-badge-shine {
+    from { background-position: 100% 0, 0 0; }
+    to { background-position: 0 0, 0 0; }
+  }
+}
+
 @media(max-width:650px){
  .profile-overview-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px}
  .profile-overview.has-account-menu .profile-overview-top{padding-right:0}
