@@ -1442,6 +1442,7 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
  .profile-overview-identity h2{margin:0}
  .profile-overview-identity>.profile-info-tags,.profile-overview-identity>.profile-bio{grid-column:1/-1;margin:0}
 }
+#writerPollField[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1491,12 +1492,14 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
       <label>標題 <input name="title" maxlength="160" required></label>
       <label>內文 <textarea name="body" rows="8" maxlength="20000" placeholder="分享你的想法，也可以搭配圖片"></textarea></label>
       <div class="post-image-picker">
-        <label for="postImageInput">加入圖片 <span id="postImageCount">0 / 8 張</span></label>
+        <label class="legal-check"><input type="checkbox" id="postDeidentified"><span>已去識別化（請遮蔽病患姓名、臉部及其他可辨識資訊）</span></label>
+        <label for="postImageInput">加入圖片 <span id="postImageCount">0 / 4 張</span></label>
         <input id="postImageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-        <p class="post-image-hint">每篇最多 8 張，支援 JPG、PNG、WebP；每張原始檔限 10 MB，會自動縮圖。發表後圖片會隨文章公開。</p>
+        <p class="post-image-hint">每篇最多 4 張，支援 JPG、PNG、WebP；每張原始檔限 5 MB，會自動縮圖。發表後圖片會隨文章公開。</p>
       </div>
       <div id="postImagePreviews" class="post-image-previews" aria-label="待發表圖片"></div>
       <p class="dialog-message" id="writeMessage" role="status"></p>
+      <label id="writerPollField" hidden>加入投票（選填）<textarea name="poll_options" rows="3" maxlength="404" placeholder="每行一個選項，2～5 個"></textarea></label>
       <div class="dialog-actions writer-actions"><button type="button" class="btn btn-light" id="writerSaveDraft">儲存草稿</button><button class="btn btn-primary" id="publishBtn">發表文章</button></div>
       <p class="small-note">草稿儲存在此裝置的瀏覽器，僅供目前帳號恢復編輯。</p>
     </form>
@@ -1629,7 +1632,8 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
         const interactionOrder = selectedFeed === '熱門'
           ? Number(b.dataset.interactions || 0) - Number(a.dataset.interactions || 0) : 0;
         const timeOrder = (Date.parse(b.dataset.createdAt) || 0) - (Date.parse(a.dataset.createdAt) || 0);
-        return interactionOrder || timeOrder || (b.dataset.postId || b.id).localeCompare(a.dataset.postId || a.id);
+        const pinOrder = (Date.parse(b.dataset.pinnedAt) || 0) - (Date.parse(a.dataset.pinnedAt) || 0);
+        return pinOrder || interactionOrder || timeOrder || (b.dataset.postId || b.id).localeCompare(a.dataset.postId || a.id);
       });
       postList.append(...articles);
       articles.forEach(post => {
@@ -2716,6 +2720,7 @@ function refreshMembership(userId) {
       board: writeForm.elements.board.value,
       title: writeForm.elements.title.value,
       body: writeForm.elements.body.value,
+      poll: writeForm.elements.poll_options.value,
       images: writerImages.map(item => item.persisted ? item.path : item.localUrl)
     });
   }
@@ -2737,6 +2742,7 @@ function refreshMembership(userId) {
       board: writeForm.elements.board.value,
       title: writeForm.elements.title.value,
       body: writeForm.elements.body.value,
+      poll: writeForm.elements.poll_options.value,
       images: writerImages.map(item => item.persisted
         ? { path: item.path, persisted: true }
         : { blob: item.blob, persisted: false })
@@ -2859,6 +2865,8 @@ function refreshMembership(userId) {
   });
 
   const postImageInput = document.getElementById('postImageInput');
+  const postDeidentified = document.getElementById('postDeidentified');
+  postDeidentified.addEventListener('change', writerImageControls);
   const postImagePreviews = document.getElementById('postImagePreviews');
 
   async function removeUnusedPostImages(paths) {
@@ -2869,7 +2877,8 @@ function refreshMembership(userId) {
 
   function writerImageControls() {
     publishBtn.disabled = writerSaving || writerDraftBusy || writerImageProcessing;
-    postImageInput.disabled = writerSaving || writerDraftBusy || writerImageProcessing;
+    postImageInput.disabled = !postDeidentified.checked || writerSaving || writerDraftBusy || writerImageProcessing;
+    postDeidentified.disabled = writerSaving || writerDraftBusy || writerImageProcessing;
     document.getElementById('writerBack').disabled = writerSaving || writerDraftBusy;
     document.getElementById('writerSaveDraft').disabled = writerSaving || writerDraftBusy || writerImageProcessing;
     postImagePreviews.querySelectorAll('button').forEach(button => { button.disabled = writerSaving || writerDraftBusy || writerImageProcessing; });
@@ -2889,7 +2898,7 @@ function refreshMembership(userId) {
 
   function renderWriterImages() {
     postImagePreviews.replaceChildren();
-    document.getElementById('postImageCount').textContent = writerImages.length + ' / 8 張';
+    document.getElementById('postImageCount').textContent = writerImages.length + ' / 4 張';
     writerImages.forEach((item, index) => {
       const tile = element('div', '', 'post-image-tile');
       const label = element('span', '圖片 ' + (index + 1), 'post-image-label');
@@ -2959,8 +2968,8 @@ function refreshMembership(userId) {
     if (writerSaving || writerDraftBusy || writerImageProcessing) return;
     const files = [...postImageInput.files];
     const version = writerImageVersion;
-    if (writerImages.length + files.length > 8) {
-      writeMessage.textContent = '每篇最多可放 8 張圖片，請減少選取張數。';
+    if (!postDeidentified.checked || writerImages.length + files.length > 4) {
+      writeMessage.textContent = '請先勾選已去識別化，每篇最多可放 4 張圖片。';
       postImageInput.value = '';
       return;
     }
@@ -2969,6 +2978,7 @@ function refreshMembership(userId) {
     writeMessage.textContent = '正在處理圖片…';
     try {
       for (const file of files) {
+        if (file.size > 5 * 1024 * 1024) throw Error('每張文章圖片不得超過 5 MB。');
         const item = await preparePostImage(file);
         if (version !== writerImageVersion || !writerIsOpen()) { URL.revokeObjectURL(item.localUrl); return; }
         writerImages.push(item);
@@ -2987,6 +2997,9 @@ function refreshMembership(userId) {
   });
 
   async function uploadWriterImages(userId) {
+    if (writerImages.length > 4 || (writerImages.some(item => !item.persisted) && !postDeidentified.checked)) {
+      throw Object.assign(Error('每篇最多附 4 張圖片，上傳前請勾選已去識別化。'), {code:'IMAGE_UPLOAD'});
+    }
     for (let i = 0; i < writerImages.length; i++) {
       const item = writerImages[i];
       if (item.persisted || item.uploaded) continue;
@@ -2996,7 +3009,7 @@ function refreshMembership(userId) {
         item.path = userId + '/' + crypto.randomUUID() + '.' + extension;
       }
       writeMessage.textContent = '正在上傳圖片 ' + (i + 1) + ' / ' + writerImages.length + '…';
-      const { error } = await supabaseClient.storage.from('post-images').upload(item.path, item.blob, { contentType: item.blob.type, upsert: false });
+      const { error } = await supabaseClient.storage.from('post-images').upload(item.path, item.blob, { contentType: item.blob.type, upsert: false, metadata: {deidentified:true} });
       if (error && String(error.statusCode) !== '409') throw Object.assign(Error('圖片上傳失敗，已保留文字及圖片，請稍後再試。'), { code: 'IMAGE_UPLOAD' });
       item.uploaded = true;
     }
@@ -3199,12 +3212,22 @@ function refreshMembership(userId) {
     const ownerId = currentUser.id;
     writerOpening = true;
     let draft;
+    let writerMemberLevel;
     try {
       const results = await Promise.all([
         loadBoardLabels(),
-        post ? null : writerDraftStore('readonly', store => store.get(ownerId))
+        post ? null : writerDraftStore('readonly', store => store.get(ownerId)),
+        supabaseClient.from('profiles').select('level').eq('id', ownerId).single()
       ]);
       draft = results[1];
+      if (results[2].error) throw results[2].error;
+      writerMemberLevel = Number(results[2].data.level);
+      if (!post && !draft?.post && Number(results[2].data.level) < 2) {
+        const status = !articlePage.hidden ? articlePageMessage : navPage.hidden ? feedMessage : navPage.querySelector('[role="status"]');
+        if (status) status.textContent = '達到 Lv.2 後即可發文。';
+        writerOpening = false;
+        return;
+      }
     } catch {
       const status = !articlePage.hidden ? articlePageMessage : navPage.hidden ? feedMessage : navPage.querySelector('[role="status"]');
       if (status) status.textContent = '無法載入看板或草稿，請檢查連線及瀏覽器儲存設定後再試；原草稿仍會保留。';
@@ -3234,6 +3257,9 @@ function refreshMembership(userId) {
     const boardHint = document.getElementById('writerBoardHint');
     boardHint.hidden = !choices.some(choice => choice.disabled);
     boardHint.textContent = boardHint.hidden ? '' : '「' + choices.filter(choice => choice.disabled).map(choice => choice.label).join('、') + '」需進階會員資格，其他看板可正常發文。';
+    const pollField = document.getElementById('writerPollField');
+    pollField.hidden = Boolean(post) || Number(writerMemberLevel) < 7;
+    writeForm.elements.poll_options.value = draft?.poll || '';
     const board = draft?.board || post?.board || selectedCategory;
     writeForm.elements.board.value = allowedBoards.includes(board) ? board : allowedBoards[0];
     writeForm.elements.title.value = draft?.title ?? post?.title ?? '';
@@ -3631,6 +3657,7 @@ function refreshMembership(userId) {
     article.dataset.createdAt = post.created_at;
     article.dataset.interactions = String(feedInteractionCount(post));
     article.dataset.authorId = post.user_id;
+    article.dataset.pinnedAt = post.pinned_at || '';
     article.dataset.followed = String(followedBoards.has(post.board) || followedUsers.has(post.user_id));
     const title = element('h2');
     const link = action(post.title, () => openPost(post));
@@ -3638,6 +3665,7 @@ function refreshMembership(userId) {
     title.append(link);
     const layout = element('div', '', 'article-preview-layout');
     const copy = element('div', '', 'article-preview-copy');
+    if (post.pinned_at) copy.append(element('span', '📌 置頂公告', 'small-note'));
     copy.append(title);
     const excerpt = (post.body || '').replace(/\s+/g, ' ').trim();
     if (excerpt) copy.append(element('p', excerpt, 'article-excerpt'));
@@ -3726,7 +3754,7 @@ async function loadMemberPosts() {
     const version = ++postLoadVersion;
     const reads = [
       currentUser ? supabaseClient.from('posts')
-        .select('id,user_id,title,body,board,created_at,image_paths,comments(count)')
+        .select('id,user_id,title,body,board,created_at,image_paths,pinned_at,comments(count)')
         .is('hidden_at', null)
         .order('created_at', { ascending: false })
         .order('id', { ascending: false }) : supabaseClient.rpc('forum_guest_feed')
@@ -3802,6 +3830,11 @@ async function loadMemberPosts() {
       return;
     }
     const post = editingPost;
+    const poll = document.getElementById('writerPollField').hidden ? [] : writeForm.elements.poll_options.value.split('\n').map(option => option.trim()).filter(Boolean);
+    if (poll.length && (poll.length < 2 || poll.length > 5 || new Set(poll).size !== poll.length || poll.some(text => [...text].length > 80))) {
+      writeMessage.textContent = '投票需有 2～5 個不同選項，每項最多 80 字。';
+      return;
+    }
     const userId = currentUser.id;
     writerSaving = true;
     closeEmojiFor(writeForm);
@@ -3814,7 +3847,7 @@ async function loadMemberPosts() {
       const payload = { title, body, board, image_paths };
       const { data, error } = post
         ? await supabaseClient.from('posts').update(payload).eq('id', post.id).select('id')
-        : await supabaseClient.from('posts').insert({ user_id: userId, ...payload }).select('id');
+        : await supabaseClient.from('posts').insert({ user_id: userId, ...payload, poll_options: poll }).select('id');
       if (error) throw error;
       if (!data.length) throw { code: '42501' };
       for (const item of writerImages) item.persisted = true;
@@ -4041,7 +4074,7 @@ function appendForumForm(label, buttonText, length, handler) {
 
   let badgeRequest = 0;
   async function refreshNoticeBadge() {
-    if (accessLevel < 1) return;
+    if (!currentUser) return;
     const userId = currentUser?.id;
     const version = ++badgeRequest;
     try {
@@ -4309,7 +4342,7 @@ function appendForumForm(label, buttonText, length, handler) {
     articlePageContent.append(loading);
     try {
       const [{ data: fullPost, error }, stats] = await Promise.all([
-        supabaseClient.from('posts').select('id,user_id,title,body,board,created_at,image_paths').eq('id', post.id).is('hidden_at', null).maybeSingle(),
+        supabaseClient.from('posts').select('id,user_id,title,body,board,created_at,image_paths,poll_options,pinned_at').eq('id', post.id).is('hidden_at', null).maybeSingle(),
         fetchArticleStats([post.id])
       ]);
       if (!isCurrent()) return;
@@ -4332,6 +4365,34 @@ function appendForumForm(label, buttonText, length, handler) {
       if (post.user_id === currentUser?.id) byline.lastChild.remove();
       article.append(articleMeta(post), element('h1', post.title), byline,
         linkedContent(post.body, 'article-content'));
+      if (post.pinned_at) article.prepend(element('p', '📌 置頂公告', 'small-note'));
+      if (accessLevel === 4) article.append(action(post.pinned_at ? '取消置頂' : '置頂為公告', async () => {
+        const {error} = await supabaseClient.rpc('forum_post_extra',{target:post.id,operation:'toggle_pin'});
+        if (error) throw error;
+        await loadMemberPosts();
+        if (isCurrent()) await openPost(post, false, null, false);
+      }));
+      if (post.poll_options?.length) {
+        const pollBox = card('文章投票');
+        article.append(pollBox);
+        const pollStatus = element('p','正在讀取投票…','small-note');
+        pollBox.append(pollStatus);
+        async function renderPoll(operation = 'results', choice = null) {
+          const {data,error} = await supabaseClient.rpc('forum_post_extra',{target:post.id,operation,choice});
+          if (!isCurrent()) return;
+          if (error) { pollStatus.textContent = '暫時無法讀取投票，請稍後再試。'; return; }
+          pollBox.replaceChildren(element('h2','文章投票'),pollStatus);
+          pollStatus.textContent = data.mine ? '已投票，每人一票。' : '選擇一項，每人一票。';
+          post.poll_options.forEach((option,index) => {
+            const number = index+1;
+            const label = (data.mine===number ? '✓ ' : '')+option+' · '+(data.counts[number]||0)+' 票';
+            const button = action(label, () => renderPoll('vote',number));
+            button.disabled = Boolean(data.mine) || accessLevel < 1;
+            pollBox.append(button);
+          });
+        }
+        void renderPoll();
+      }
       appendContentPreviews(article, post.body);
       await appendArticleImages(article, post.image_paths, isCurrent);
       if (!isCurrent()) return;
@@ -4844,26 +4905,43 @@ function appendForumForm(label, buttonText, length, handler) {
     recent.append(history.length ? boardOptions(history) : element('p', '瀏覽過的看板會顯示在這裡。', 'small-note'));
     const cutoff = Date.now() - 7 * 86400000;
     const activity = new Map();
-    const now = new Date();
+    const now = Date.now();
     const monthly = [];
     for (const post of feedPosts) {
       const date = new Date(post.created_at);
       if (date.getTime() >= cutoff && boards.includes(post.board)) activity.set(post.board, (activity.get(post.board) ?? 0) + 1);
-      if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && post.comments?.[0]?.count > 0) monthly.push(post);
+      if (date.getTime() >= now - 30 * 86400000 && date.getTime() <= now && boards.includes(post.board)) monthly.push(post);
     }
     const hot = [...activity].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([key]) => key);
     const top = element('ol', '', 'nav-ranked');
-    for (const post of monthly.sort((a, b) => b.comments[0].count - a.comments[0].count).slice(0, 10)) {
+    for (const post of monthly.sort((a, b) => (b.comments?.[0]?.count ?? 0) - (a.comments?.[0]?.count ?? 0) || Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 10)) {
       const item = element('li', '');
-      item.append(action(post.title, () => openPost(post)), element('span', post.comments[0].count + ' 則留言', 'small-note'));
+      item.append(action(post.title, () => openPost(post)), element('span', (post.comments?.[0]?.count ?? 0) + ' 則留言', 'small-note'));
       top.append(item);
     }
+    const ranking = element('div');
+    if (currentUser) {
+      ranking.textContent = '正在載入排行榜…';
+      supabaseClient.from('profiles').select('id,display_name,experience_points')
+        .order('experience_points', {ascending:false}).order('id').limit(10).then(({data,error}) => {
+          if (!ranking.isConnected) return;
+          ranking.textContent = error ? '暫時無法載入排行榜。' : '';
+          if (error) return;
+          const list = element('ol', '', 'nav-ranked');
+          for (const profile of data) {
+            const row = element('li');
+            row.append(memberProfileLink(profile.id, profile.display_name), element('span', ' · ' + profile.experience_points + ' XP', 'small-note'));
+            list.append(row);
+          }
+          ranking.append(list);
+        });
+    } else ranking.textContent = '登入後可查看活躍排行榜。';
     page.append(
       expandable('所有看板', boardOptions(boards), true),
       expandable('即時熱門看板', hot.length ? boardOptions(hot) : element('p', '近七天尚無看板發文。', 'small-note')),
       expandable('活動轉運站', boardOptions(boards.filter(key => ['課程／進修', '學生事務交流', '交友'].includes(key)))),
-      expandable('活躍排行榜', element('p', '會員活躍排行尚未開放。', 'small-note')),
-      expandable('本月熱門文章 TOP 10', top.children.length ? top : element('p', '本月尚無文章留言可供排行。', 'small-note')),
+      expandable('活躍排行榜', ranking),
+      expandable('本月熱門文章 TOP 10', top.children.length ? top : element('p', '近 30 天尚無可排行的文章。', 'small-note')),
       recent
     );
   }
@@ -5725,6 +5803,13 @@ function appendForumForm(label, buttonText, length, handler) {
     }
     const controls = element('div', '', 'draw-friend-actions');
     controls.append(action('傳送私訊', () => openMessagesPage(pair.id)),
+      action('回報爽約', async () => {
+        if (!confirm('確定送出爽約回報？對方會收到通知，每段卡友關係只能回報一次。')) return;
+        const {data,error} = await supabaseClient.rpc('forum_report_card_no_show',{target_pair:pair.id});
+        if (error) throw error;
+        const status = navPage.querySelector('[role="status"]');
+        if (activeNav === 'cardsNav' && status) status.textContent = data ? '爽約回報已送出。' : '你已回報過這位卡友。';
+      }),
       action('檢舉感情狀態', () => reportCardStatus(pair.id)),
       action('解除卡友', () => {
         if (confirm('確定解除這段卡友關係？')) return performCardAction('end_friend', pair.id);
@@ -6477,9 +6562,8 @@ function appendForumForm(label, buttonText, length, handler) {
     const inbox = card();
     inbox.classList.add('social-notifications');
     page.append(inbox);
-    if (accessLevel < 1) {
-      if (!currentUser) memberPrompt(inbox, '登入後查看回覆與文章互動通知。');
-      else inbox.append(element('p', '完成 Email 驗證後即可接收通知。', 'small-note'));
+    if (!currentUser) {
+      memberPrompt(inbox, '登入後查看通知。');
       return;
     }
     const userId = currentUser.id;
@@ -6553,7 +6637,17 @@ function appendForumForm(label, buttonText, length, handler) {
         }
         const actor = actors.get(notice.actor_user_id);
         const name = actor?.display_name || '匿名會員';
-        const message = socialNoticeMessage(notice, userId, comments, parents);
+        const events = {
+          card_invite: {label:'卡友邀請', text:'送出卡友邀請', icon:'＋', open:openCardsPage},
+          chat_open: {label:'私訊已開通', text:'和你成為卡友，可以開始私訊', icon:'✉', open:()=>openMessagesPage()},
+          announcement: {label:'置頂公告', text:'發布了置頂公告', icon:'📌'},
+          card_no_show: {label:'收到爽約回報', text:'回報了一次爽約', icon:'!'},
+          card_discipline: {label:'抽卡資格已停用', text:'已處理感情狀態檢舉', icon:'!', open:openCardsPage},
+          post_removed: {label:'文章已下架', text:'已下架你的文章', icon:'!'},
+          comment_removed: {label:'留言已下架', text:'已下架你的留言', icon:'!'}
+        };
+        const event = events[notice.notification_type];
+        const message = event?.text || socialNoticeMessage(notice, userId, comments, parents);
         const openNotice = async () => {
           if (!isCurrent()) return;
           if (!notice.is_read) {
@@ -6569,25 +6663,27 @@ function appendForumForm(label, buttonText, length, handler) {
             } else status.textContent = '文章可正常開啟，通知暫時無法標為已讀，請稍後重試。';
           }
           if (!isCurrent()) return;
+          if (event?.open) { await event.open(); return; }
+          if (event && !notice.post_id) { if (filter === 'unread') await reload(); return; }
           if (!notice.posts) {
             if (filter === 'unread') await reload();
             if (isCurrent()) status.textContent = '這篇文章已被刪除或下架，目前無法查看。';
             return;
           }
-          await openPost({ id: notice.post_id }, notice.notification_type !== 'post_liked', notice.comment_id);
+          await openPost({ id: notice.post_id }, Boolean(notice.comment_id), notice.comment_id);
           if (isCurrent() && filter === 'unread') await reload();
         };
         const row = element('div');
         row.className = 'social-notice-row' + (notice.is_read ? '' : ' is-unread');
         const avatar = element('span', '', 'social-notice-avatar');
-        const badge = element('span', notice.notification_type === 'new_comment' ? '↩' : '♥', 'social-notice-type');
+        const badge = element('span', event?.icon || (notice.notification_type === 'new_comment' ? '↩' : '♥'), 'social-notice-type');
         if (notice.notification_type !== 'new_comment') badge.classList.add('is-like');
         badge.setAttribute('aria-hidden', 'true');
         avatar.append(memberProfileLink(notice.actor_user_id, name, actor?.avatar_url, true), badge);
         const copy = element('span', '', 'social-notice-copy');
         const sentence = element('span', '', 'social-notice-sentence');
         sentence.append(memberProfileLink(notice.actor_user_id, name), element('span', ' ' + message));
-        const title = notice.posts?.title || '文章已刪除或下架';
+        const title = notice.posts?.title || event?.label || '文章已刪除或下架';
         const openArticle = action('', openNotice);
         openArticle.className = 'social-notice-open';
         openArticle.append(element('span', title, 'social-notice-subject'));
