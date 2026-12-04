@@ -1443,6 +1443,7 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
  .profile-overview-identity>.profile-info-tags,.profile-overview-identity>.profile-bio{grid-column:1/-1;margin:0}
 }
 #writerPollField[hidden]{display:none}
+#writeBtn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1923,7 +1924,9 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
   }
 
   const labels = ['已註冊・未認證', '工作身分已認證', '已認證進階會員', '版主', '管理員'];
-  const restrictedBoards = new Set(['徵人／徵工作', '團購', '二手／買賣']);
+  const writableBoards = new Set();
+  const editableBoards = new Set();
+  let boardLoadVersion = 0;
   let feedPosts = [];
   let boards = [];
   const boardLabels = new Map();
@@ -1991,17 +1994,27 @@ body.utility-page-mode .legal-page-body p{font-size:17px;line-height:1.95}
     document.getElementById('feedTitle').textContent = selectedCategory !== '全部'
       ? boardLabel(selectedCategory) + '・' + (selectedFeed === '熱門' ? '熱門文章' : '最新文章')
       : selectedFeed === '追蹤' ? '我追蹤的看板與會員動態' : '全部文章';
+    const write = document.getElementById('writeBtn');
+    write.hidden = selectedCategory === '公告' && accessLevel < 3;
     refreshBoardFollowHeader();
   }
 
   async function loadBoardLabels() {
-    const { data, error } = await supabaseClient.from('forum_boards')
-      .select('board_key,label,archived').order('sort_order').order('label');
+    const version = ++boardLoadVersion;
+    const owner = currentUser?.id;
+    const {data,error} = await supabaseClient.rpc('forum_board_choices');
+    if (version !== boardLoadVersion || owner !== currentUser?.id) return;
     if (error) throw error;
     boardLabels.clear();
-    data.forEach(row => boardLabels.set(row.board_key, row.label));
-    boards = data.filter(row => !row.archived).map(row => row.board_key);
-    if (!boards.includes(selectedCategory)) selectedCategory = '全部';
+    writableBoards.clear();
+    editableBoards.clear();
+    for (const row of data) {
+      boardLabels.set(row.board_key,row.label);
+      if (row.writable) writableBoards.add(row.board_key);
+      if (row.editable) editableBoards.add(row.board_key);
+    }
+    boards = data.map(row => row.board_key);
+    if (selectedCategory !== '全部' && !boards.includes(selectedCategory)) selectedCategory = '全部';
     updateFeedTitle();
   }
   const forumDialog = document.getElementById('forumDialog');
@@ -2487,8 +2500,8 @@ let memberCommentActions = new Set();
     if(authDialog.open)authDialog.close();if(forumDialog.open)forumDialog.close();
     const page=openNavPage('adminNav','管理員後台'),status=page.querySelector('[role="status"]'),userId=currentUser?.id;
     const tabs=element('div','','admin-tabs');
-    for(const [key,title] of [['credentials','證件審核'],['posts','文章檢舉'],['comments','留言檢舉'],['cards','感情狀態檢舉'],['settings','營運與個資設定'],['requests','聯繫我們']]){
-      if(accessLevel<4&&['credentials','cards','settings','requests'].includes(key))continue;
+    for(const [key,title] of [['credentials','證件審核'],['posts','文章檢舉'],['comments','留言檢舉'],['cards','感情狀態檢舉'],['settings','營運與個資設定'],['boards','看板設定'],['requests','聯繫我們']]){
+      if(accessLevel<4&&['credentials','cards','settings','boards','requests'].includes(key))continue;
       const button=action(title,()=>openAdminDashboard(key));button.setAttribute('aria-pressed',String(tab===key));tabs.append(button);
     }page.append(tabs);const fresh=()=>currentUser?.id===userId&&activeNav==='adminNav'&&page.contains(tabs);
     try{
@@ -2531,6 +2544,22 @@ let memberCommentActions = new Set();
         for(const r of data.reports||[]){const box=card(r.target_name+'・'+({pending:'待查核',confirmed:'成立・抽卡已停用',dismissed:'不成立'}[r.status]));box.append(element('p',r.reason));
           if(r.status==='pending')for(const[key,label]of[['confirm','成立並停用抽卡'],['dismiss','不成立']])box.append(action(label,async()=>{if(!confirm('確定標記為「'+label+'」？'))return;const{error}=await supabaseClient.rpc('forum_card_report',{action_name:key,report_id:r.id});if(error)throw error;await openAdminDashboard(tab);}));page.append(box);}
 
+      }else if(tab==='boards'){
+        const {data,error}=await supabaseClient.rpc('forum_board_vip_setting');
+        if(error) throw error;
+        if(!fresh()) return;
+        const box=card('學生事務交流');
+        const vip=consentField('醫師發文需 VIP');
+        vip.input.required=false;
+        vip.input.checked=Boolean(data);
+        box.append(vip.label,element('p','僅限制牙醫師發文。學生發文與留言權限照常判定。','small-note'),
+          action('儲存看板設定',async()=>{
+            const {error}=await supabaseClient.rpc('forum_board_vip_setting',{setting:vip.input.checked});
+            if(error) throw error;
+            await loadBoardLabels();
+            if(fresh()) status.textContent='看板設定已儲存。';
+          }));
+        page.append(box);
       }else if(tab==='requests'){
         const requests=await identityCall('privacy_list');if(!fresh())return;
         if(!requests.length)page.append(element('p','目前沒有聯繫訊息。'));
@@ -2571,7 +2600,7 @@ let memberCommentActions = new Set();
     document.getElementById('accountLevel').textContent = label;
     document.getElementById('moderationBtn').hidden = accessLevel < 3;
     document.getElementById('adminMenuBtn').hidden = accessLevel < 3;
-    for (const id of ['memberAdminBtn', 'boardAdminBtn', 'hiddenPostsBtn', 'cardReportsBtn']) {
+    for (const id of ['memberAdminBtn', 'hiddenPostsBtn', 'cardReportsBtn']) {
       document.getElementById(id).hidden = accessLevel < 4;
     }
   }
@@ -2585,6 +2614,12 @@ function refreshMembership(userId) {
     if (changedAccount) {
       utilityPageTrail=[];
       articlePageContent.replaceChildren();
+      boardLoadVersion++;
+      postLoadVersion++;
+      if (activeNav === 'searchNav') showFeed();
+      boards = [];
+      boardLabels.clear(); writableBoards.clear(); editableBoards.clear();
+      feedPosts = []; postList.replaceChildren();
       if (['identityNav','adminNav','rightsNav'].includes(activeNav)) { navPage.replaceChildren(); showFeed(); }
       if (!userId) leaveArticlePage();
     }
@@ -2656,8 +2691,11 @@ function refreshMembership(userId) {
           }
         }
 
+        await loadBoardLabels();
+        if (currentUser?.id !== userId) return;
         await loadSocialFollows();
         await loadMemberPosts();
+        if (activeNav === 'boardsNav' && !navPage.hidden) openBoardsPage();
 
         if (writerIsOpen()) return;
         if (location.hash === '#write' && userId) { await openWriterForMember(); return; }
@@ -3199,12 +3237,13 @@ function refreshMembership(userId) {
     return root;
   }
 
-  function canPostToBoard(key) {
-    return boards.includes(key) && accessLevel >= 1 && (accessLevel >= 2 || !restrictedBoards.has(key));
+  function canPostToBoard(key, editing = false) {
+    return (editing ? editableBoards : writableBoards).has(key);
   }
 
-  function writerBoardChoices() {
-    return boards.map(key => ({ key, label: boardLabel(key), disabled: !canPostToBoard(key) }));
+  function writerBoardChoices(editing) {
+    return boards.filter(key => key !== '公告' || accessLevel >= 3)
+      .map(key => ({ key, label: boardLabel(key), disabled: !canPostToBoard(key,editing) }));
   }
 
   async function openWriterForMember(post = null) {
@@ -3222,7 +3261,7 @@ function refreshMembership(userId) {
       draft = results[1];
       if (results[2].error) throw results[2].error;
       writerMemberLevel = Number(results[2].data.level);
-      if (!post && !draft?.post && Number(results[2].data.level) < 2) {
+      if (!post && !draft?.post && accessLevel < 3 && Number(results[2].data.level) < 2) {
         const status = !articlePage.hidden ? articlePageMessage : navPage.hidden ? feedMessage : navPage.querySelector('[role="status"]');
         if (status) status.textContent = '達到 Lv.2 後即可發文。';
         writerOpening = false;
@@ -3236,7 +3275,7 @@ function refreshMembership(userId) {
     }
     if (currentUser?.id !== ownerId) { writerOpening = false; return; }
     post = draft?.post || post;
-    const choices = writerBoardChoices();
+    const choices = writerBoardChoices(Boolean(post));
     const allowedBoards = choices.filter(choice => !choice.disabled).map(choice => choice.key);
     if (!allowedBoards.length) {
       feedMessage.textContent = '目前沒有可發文的看板。';
@@ -3250,13 +3289,13 @@ function refreshMembership(userId) {
       title: document.title, scroll: window.scrollY, hash: location.hash === '#write' ? '' : location.hash, state: history.state };
     writeForm.reset();
     writeForm.elements.board.replaceChildren(...choices.map(choice => {
-      const option = new Option(choice.label + (choice.disabled ? '（需進階會員）' : ''), choice.key);
+      const option = new Option(choice.label + (choice.disabled ? '（目前無發文權限）' : ''), choice.key);
       option.disabled = choice.disabled;
       return option;
     }));
     const boardHint = document.getElementById('writerBoardHint');
     boardHint.hidden = !choices.some(choice => choice.disabled);
-    boardHint.textContent = boardHint.hidden ? '' : '「' + choices.filter(choice => choice.disabled).map(choice => choice.label).join('、') + '」需進階會員資格，其他看板可正常發文。';
+    boardHint.textContent = boardHint.hidden ? '' : '「' + choices.filter(choice => choice.disabled).map(choice => choice.label).join('、') + '」目前無發文權限。';
     const pollField = document.getElementById('writerPollField');
     pollField.hidden = Boolean(post) || Number(writerMemberLevel) < 7;
     writeForm.elements.poll_options.value = draft?.poll || '';
@@ -3268,8 +3307,8 @@ function refreshMembership(userId) {
     document.title = (post ? '編輯文章' : '發表文章') + '｜辣個牙科世界';
     publishBtn.textContent = post ? '儲存文章' : '發表文章';
     writeMessage.textContent = draft ? '已恢復上次儲存的草稿。'
-      : !post && accessLevel < 2 && restrictedBoards.has(selectedCategory)
-        ? '這個看板需要進階會員資格。你可以選擇一般看板發文。' : '';
+      : !post && selectedCategory !== '全部' && !canPostToBoard(selectedCategory)
+        ? '目前無法在原看板發文。請選擇可發文的看板。' : '';
     if (draft && !allowedBoards.includes(draft.board)) writeMessage.textContent += ' 原看板目前無法使用，請重新選擇。';
     if (authDialog.open) authDialog.close();
     if (forumDialog.open) forumDialog.close();
@@ -3821,8 +3860,8 @@ async function loadMemberPosts() {
     const title = writeForm.elements.title.value.trim();
     const body = writeForm.elements.body.value.trim();
     const board = writeForm.elements.board.value;
-    if (!canPostToBoard(board)) {
-      writeMessage.textContent = boards.includes(board) ? '這個看板需要進階會員資格，請改選其他看板。' : '這個看板已停用，請重新開啟發文頁選擇看板。';
+    if (!canPostToBoard(board, Boolean(editingPost))) {
+      writeMessage.textContent = boards.includes(board) ? '目前沒有在這個看板發文的權限，請改選其他看板。' : '這個看板已停用，請重新開啟發文頁選擇看板。';
       return;
     }
     if (!title || !board || (!body && !writerImages.length)) {
@@ -4192,6 +4231,7 @@ function appendForumForm(label, buttonText, length, handler) {
   }
 
   function openBoard(key) {
+    if (!boards.includes(key)) return openBoardsPage();
     remember('forum-recent-boards', key);
     showFeed(key, 'boardsNav');
     const header = document.getElementById('boardFollowHeader');
@@ -4447,7 +4487,7 @@ function appendForumForm(label, buttonText, length, handler) {
       const tools = element('div', '', 'article-tools');
       tools.append(bookmarkButton(post, true));
       if (accessLevel >= 1) tools.append(action('檢舉', () => showReport(post)));
-      if (accessLevel >= 1 && post.user_id === currentUser?.id && (accessLevel >= 2 || !restrictedBoards.has(post.board))) {
+      if (accessLevel >= 1 && post.user_id === currentUser?.id && canPostToBoard(post.board,true)) {
         tools.append(action('編輯文章', () => openWriterForMember(post)));
       }
       if (accessLevel === 4 || (accessLevel >= 1 && post.user_id === currentUser?.id)) {
@@ -4936,14 +4976,23 @@ function appendForumForm(label, buttonText, length, handler) {
           ranking.append(list);
         });
     } else ranking.textContent = '登入後可查看活躍排行榜。';
-    page.append(
-      expandable('所有看板', boardOptions(boards), true),
-      expandable('即時熱門看板', hot.length ? boardOptions(hot) : element('p', '近七天尚無看板發文。', 'small-note')),
-      expandable('活動轉運站', boardOptions(boards.filter(key => ['課程／進修', '學生事務交流', '交友'].includes(key)))),
-      expandable('活躍排行榜', ranking),
-      expandable('本月熱門文章 TOP 10', top.children.length ? top : element('p', '近 30 天尚無可排行的文章。', 'small-note')),
-      recent
-    );
+    const shortcuts = [
+      ['活動轉運站', boardOptions(boards.filter(key => ['課程／進修','學生事務交流','交友'].includes(key)))],
+      ['活躍排行榜', ranking],
+      ['本月熱門文章 TOP 10', top.children.length ? top : element('p','近 30 天尚無可排行的文章。','small-note')]
+    ];
+    const entries = element('nav','','admin-tabs');
+    entries.setAttribute('aria-label','看板快速入口');
+    const panels = shortcuts.map(([title,content]) => expandable(title,content));
+    shortcuts.forEach(([title],index) => entries.append(action(title,()=>{
+      panels[index].open=true;
+      panels[index].scrollIntoView({block:'nearest'});
+    })));
+    intro.after(entries);
+    page.append(...panels,
+      expandable('所有看板',boardOptions(boards),true),
+      expandable('即時熱門看板',hot.length ? boardOptions(hot) : element('p','近七天尚無看板發文。','small-note')),
+      recent);
   }
 
   function openSearchPage(query = '', focus = true) {
@@ -5223,7 +5272,7 @@ function appendForumForm(label, buttonText, length, handler) {
         box.addEventListener('toggle', () => followExpanded.set(key, box.open));
         return box;
       }
-      const boardsBox = followSection('追蹤的看板（' + followedBoards.size + '）', 'boards');
+      const boardsBox = followSection('追蹤的看板（' + [...followedBoards].filter(key => boards.includes(key)).length + '）', 'boards');
       const usersBox = followSection('追蹤的會員（' + profiles.length + '）', 'users');
       const refresh = () => {
         if (!fresh()) return;
@@ -5231,8 +5280,8 @@ function appendForumForm(label, buttonText, length, handler) {
         followExpanded.set('users', usersBox.open);
         return selectTab('following');
       };
-      if (!followedBoards.size) boardsBox.append(element('p', '還沒有追蹤看板，到看板頁選擇喜歡的話題吧。', 'small-note'));
-      for (const key of followedBoards) {
+      if (![...followedBoards].some(key => boards.includes(key))) boardsBox.append(element('p', '還沒有追蹤看板，到看板頁選擇喜歡的話題吧。', 'small-note'));
+      for (const key of [...followedBoards].filter(key => boards.includes(key))) {
         const row = element('div', '', 'profile-follow-row');
         const open = action('', () => openBoard(key));
         open.className = 'profile-follow-board';
@@ -5523,6 +5572,9 @@ function appendForumForm(label, buttonText, length, handler) {
           if (!fresh()) return;
           Object.assign(saved,payload); profileCompleted=Boolean(data?.profile_completed);
           rememberAccountAvatar(userId,saved); avatar.value=''; pendingAvatar=null;
+          void loadBoardLabels().then(() => {
+            if (currentUser?.id === userId) return loadMemberPosts();
+          }).catch(() => {});
           const previous = utilityPageTrail.at(-1);
           returnUtilityPage();
           if (previous?.userId !== userId || navPage.hidden) return;
@@ -6523,11 +6575,18 @@ function appendForumForm(label, buttonText, length, handler) {
     else refreshDmBadge();
   }, 10000);
 
-  document.getElementById('boardsNav').addEventListener('click', () => {
+  document.getElementById('boardsNav').addEventListener('click', async () => {
     openBoardsPage();
-    initialBoardLoad?.then(() => {
-      if (activeNav === 'boardsNav' && !navPage.hidden) openBoardsPage();
-    });
+    const owner = currentUser?.id;
+    try {
+      await loadBoardLabels();
+      if (activeNav === 'boardsNav' && !navPage.hidden && owner === currentUser?.id) openBoardsPage();
+    } catch {
+      if (activeNav === 'boardsNav' && owner === currentUser?.id) {
+        const status = navPage.querySelector('[role="status"]');
+        if (status) status.textContent = '看板暫時無法更新，請稍後再試。';
+      }
+    }
   });
   document.getElementById('searchNav').addEventListener('click', () => openSearchPage());
   document.getElementById('profileNav').addEventListener('click', () => openProfilePage());
